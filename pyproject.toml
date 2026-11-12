@@ -1,0 +1,36 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "'rz371'", email = "z11592764@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "aiofiles>=25.1.0",
+    "asgiref>=3.11.1", # 整个项目是异步是，有一些只有同步方法，这个可以将同步变为异步
+    "dashscope>=1.25.17", # 阿里云嵌入模型必须借助这个
+    "fastapi[standard]>=0.136.1",
+    "httpx>=0.28.1", # 异步网络请求
+    "langchain>=1.2.17",
+    "langchain-mcp-adapters>=0.2.2", # mcp识别器
+    "langchain-openai>=1.2.1",
+    "langchain-text-splitters>=1.1.2", # 文本分割
+    "langgraph-checkpoint-postgres>=3.1.0", # 会话快照存储
+    "loguru>=0.7.3",
+    "minio>=7.2.20",
+    "omegaconf>=2.3.0", # 读取yaml文件
+    "openai-agents>=0.17.2",
+    "psycopg[binary,pool]>=3.3.4",
+    "pydantic-settings>=2.14.0", #管环境变量的
+    "pymilvus", # 连 向量数据库
+    "python-frontmatter>=1.1.0",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
