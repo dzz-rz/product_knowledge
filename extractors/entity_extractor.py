@@ -1,0 +1,131 @@
+# 实体
+from pymilvus import AnnSearchRequest, AsyncMilvusClient, DataType, WeightedRanker
+
+from schemas.ingest import VectorEntityInsertSchema, VectorEntitySearchSchema
+from utils.l2_normalize import normalize_sparse_dict_async
+
+
+class VectorEntity:
+    collection_name = "entity_collection"
+
+    def __init__(self, client: AsyncMilvusClient):
+        self.client = client
+
+    async def drop_collection(self):
+        if await self.client.has_collection(self.collection_name):
+            await self.client.drop_collection(self.collection_name)
+
+    async def create_collection(self):
+        """创建"""
+        if await self.client.has_collection(self.collection_name):
+            return
+        schemas = self.client.create_schema(
+            auto_id=True, enable_dynamic_field=True  # 开启动态字段
+        )
+        schemas.add_field(
+            field_name="id", datatype=DataType.INT64, is_primary=True, auto_id=True
+        )
+        # 文件名
+        schemas.add_field(
+            field_name="file_name", datatype=DataType.VARCHAR, max_length=255
+        )
+        # 实体名
+        schemas.add_field(
+            field_name="entity_name", datatype=DataType.VARCHAR, max_length=65535
+        )
+        # 稠密向量
+        schemas.add_field(
+            field_name="dense_vector", datatype=DataType.FLOAT_VECTOR, dim=1024
+        )
+        # 稀疏向量
+        schemas.add_field(
+            field_name="sparse_vector", datatype=DataType.SPARSE_FLOAT_VECTOR
+        )
+
+        # 索引
+        index_params = self.client.prepare_index_params()
+        index_params.add_index(
+            field_name="dense_vector",
+            index_type="HNSW",
+            index_name="dense_vector_index",
+            metric_type="COSINE",
+            params={
+                "M": 16,  # 每个节点的最大出度（连接数）。范围一般在 4-64，16是常用均衡值。
+                "efConstruction": 200,  # 建索引时的动态候选列表大小。越大建索引越慢，但精度越高。
+            },
+        )
+        index_params.add_index(
+            field_name="sparse_vector",
+            index_type="SPARSE_INVERTED_INDEX",
+            index_name="sparse_vector_index",
+            metric_type="IP",
+            params={
+                "drop_ratio_build": 0.2  # 建索引时丢弃小权重的比例（0.2 表示丢弃 20% 的小值，加速构建）
+            },
+        )
+        await self.client.create_collection(
+            collection_name=self.collection_name,
+            schema=schemas,
+            index_params=index_params,
+        )
+
+    async def insert_data(self, entity: VectorEntityInsertSchema):
+        """插入数据"""
+        # 1.先删除同名实体
+        await self.client.delete(
+            self.collection_name,
+            filter=f'file_name == "{entity.file_name}" and entity_name == "{entity.entity_name}"',
+        )
+
+        # 把稀疏向量的值进行归一化
+        entity.sparse_vector = await normalize_sparse_dict_async(entity.sparse_vector)
+        # pydantic转为字典
+        # 插入
+        await self.client.insert(self.collection_name, data=[entity.model_dump()])
+
+        # 强制加载
+        await self.client.load_collection(self.collection_name)
+
+    async def search_entity(
+        self,
+        dense_vectors: list[list[float]],
+        sparse_vectors: list[dict[int, float]],
+        limit: int = 5,
+    ):
+        """查询实体"""
+
+        dense_req = AnnSearchRequest(
+            data=dense_vectors,
+            anns_field="dense_vector",
+            param={"metric_type": "COSINE"},
+            limit=limit,
+        )
+        sparse_req = AnnSearchRequest(
+            data=sparse_vectors,
+            anns_field="sparse_vector",
+            param={"metric_type": "IP"},
+            limit=limit,
+        )
+        ranker = WeightedRanker(0.8, 0.2, norm_score=True)
+
+        # 联合查询
+        result = await self.client.hybrid_search(
+            self.collection_name,
+            reqs=[dense_req, sparse_req],
+            ranker=ranker,
+            limit=limit,
+            output_fields=["entity_name"],
+        )
+
+        items: list[VectorEntitySearchSchema] = []
+        for entities in result:
+            for entity in entities:
+                items.append(
+                    {
+                        "id": entity["id"],
+                        "distance": entity["distance"],
+                        "entity_name": entity["entity"]["entity_name"],
+                    }
+                )
+
+        return items

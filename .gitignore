@@ -7,6 +7,9 @@ wheels/
 *.egg-info
 md_down/
 docker/minio-data
+docker/volumes
+docker/milvus
+
 /logs
 *.pdf
 *.md

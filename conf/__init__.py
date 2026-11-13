@@ -49,6 +49,14 @@ class LogConfig(BaseModel):
     file: FileConfig
 
 
+class MilvusConfig(BaseModel):
+
+    host: str
+    port: int
+    user: str
+    password: str
+
+
 class RAGConfig(BaseModel):
     bailian: BianlianConfig
     llm: LLMConfig
@@ -56,6 +64,7 @@ class RAGConfig(BaseModel):
     mineru: MineruConfig
     minio: MinioConfig
     log: LogConfig
+    milvus: MilvusConfig
 
 
 config_path = Path(__file__).parent / "app_config.yaml"

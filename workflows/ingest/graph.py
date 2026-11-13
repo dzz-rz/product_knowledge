@@ -2,7 +2,9 @@ from pathlib import Path
 
 from langgraph.graph import END, StateGraph
 
-from schemas.ingest import IngestGraphStateSchema
+from clients.milvus_client import MilvusManager
+from extractors.entity_extractor import VectorEntity
+from schemas.ingest import IngestGraphContextSchema, IngestGraphStateSchema
 
 
 from .nodes.chunk_extract_entities import chunk_extract_entities
@@ -61,8 +63,16 @@ async def main():
     app = graph.compile()
     textPdf = Path(__file__).parents[2] / "shubiao.pdf"
     md_dir = Path(__file__).parents[2] / "md_down"
+    milvus_client = MilvusManager()
+    await milvus_client.startup()
+    context = IngestGraphContextSchema(
+        milvus_entity_repo=VectorEntity(client=milvus_client.client)
+    )
+    await context.milvus_entity_repo.drop_collection()
+    await context.milvus_entity_repo.create_collection()
     async for chunk in app.astream(
         IngestGraphStateSchema(file_path=textPdf, md_dir=md_dir),
+        context=context,
         stream_mode="custom",
     ):
         print(chunk)

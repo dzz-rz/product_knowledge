@@ -20,3 +20,49 @@ services:
       timeout: 5s                                # 超时时间：如果检查命令 5 秒内没响应，则判定为失败
       retries: 5                                 # 重试次数：连续失败 5 次（共 50 秒）后，Docker 才将容器状态标记为 unhealthy
       start_period: 10s                          # 启动缓冲期：容器启动后的前 10 秒内，即使检查失败也不计入 retries 次数
+
+  # ==============================================================
+  etcd: # 新增：Milvus 依赖的元数据存储
+    container_name: milvus-etcd
+    image: quay.io/coreos/etcd:v3.5.25
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+    volumes:
+      - ./volumes/etcd:/etcd
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+  
+  
+  standalone:                                             # Milvus 独立模式服务配置
+    container_name: milvus-standalone                     # 容器名称
+    image: milvusdb/milvus:v2.6.15                        # 使用的 Milvus 镜像版本
+    command: ["milvus", "run", "standalone"]              # 启动命令：以 standalone（单机）模式运行
+    security_opt:
+      # 生产环境注释掉 慎用
+      - seccomp:unconfined                                # 禁用 seccomp 安全限制，Milvus 运行必需
+    environment:
+      ETCD_ENDPOINTS: etcd:2379                           # 指定 etcd 服务地址（用于元数据存储）
+      MINIO_ADDRESS: minio:9000                           # 指定 MinIO 服务地址（用于对象存储）
+      MQ_TYPE: woodpecker                                 # 指定消息队列类型为 woodpecker 
+    volumes:
+      #  Docker 在底层虚拟化系统里划出的一块专属空间，你在 Windows 的资源管理器里是直接找不到它的
+      # milvus的底层数据非常复杂，所以这个用 命名卷
+      # 要清空这个数据的话，得需要 docker compose down -v 加-v就可以把 milvus_data 卷一起删除掉
+      - milvus_data:/var/lib/milvus                       # 使用命名卷持久化 Milvus 数据
+      - ./milvus/milvus.yaml:/milvus/configs/milvus.yaml  # 挂载自定义配置文件覆盖默认配置
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"] # 健康检查命令
+      interval: 30s                                       # 检查间隔为 30 秒
+      start_period: 90s                                   # 启动后宽限期为 90 秒（避免未启动完被误判）
+      timeout: 20s                                        # 每次检查超时时间为 20 秒
+      retries: 3                                          # 连续失败 3 次则判定为不健康
+    ports:
+      - "19530:19530"                                     # 映射 gRPC/SDK 连接端口
+      - "9091:9091"                                       # 映射健康检查/WebUI 端口
+    depends_on:
+      - "etcd"                                            # 依赖 etcd 服务，确保先启动
+      - "minio"                                           # 依赖 minio 服务，确保先启动
+  
+volumes:
+  milvus_data:    # 声明 milvus_data 这个命名卷

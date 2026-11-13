@@ -32,3 +32,10 @@ log:
     filepath: "logs/rag.log" # 3.2 日志文件的具体保存路径
     max_bytes: 10485760   # 10MB 大小，超过就切分
     backup_count: 5       # 保留 5 个历史文件（rag.log.1, rag.log.2...）
+
+
+milvus:
+  host: localhost
+  port: 19530
+  user: root
+  password: Milvus
