@@ -28,11 +28,34 @@ class MineruConfig(BaseModel):
     token: str
 
 
+class MinioConfig(BaseModel):
+    endpoint: str
+    access_key: str
+    secret_key: str
+    bucket_name: str
+    secure: bool  # False走http
+
+
+class FileConfig(BaseModel):
+    enabled: bool  # 3.1 是否启用文件输出
+    filepath: str  # 3.2 日志文件的具体保存路径
+    max_bytes: int  # 10MB 大小，超过就切分
+    backup_count: int  # 保留 5 个历史文件（rag.log.1, rag.log.2...）
+
+
+class LogConfig(BaseModel):
+    name: str
+    level: str
+    file: FileConfig
+
+
 class RAGConfig(BaseModel):
     bailian: BianlianConfig
     llm: LLMConfig
     vlm: VLMConfig
     mineru: MineruConfig
+    minio: MinioConfig
+    log: LogConfig
 
 
 config_path = Path(__file__).parent / "app_config.yaml"

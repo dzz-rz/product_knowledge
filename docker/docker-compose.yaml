@@ -1,0 +1,22 @@
+services:
+# ==================== minio在docker的配置 ================================
+  minio: # 定义一个名为 minio 的服务
+    image: pgsty/minio:latest # 镜像
+    container_name: minio # 给启动的容器起个名字叫 minio，方便管理
+    ports:  # 端口映射配置区
+      - "9000:9000" # 将宿主机的 9000 端口映射到容器 9000 端口（供 Python 代码 API 连接）
+      - "9001:9001" # 将宿主机的 9001 端口映射到容器 9001 端口（供浏览器访问 Web 管理控制台）
+    environment:  # 环境变量配置区（相当于系统设置）
+      MINIO_ROOT_USER: "minioadmin" # 设置管理员用户名，对应 app_config.yaml 代码里的 access_key
+      MINIO_ROOT_PASSWORD: "minioadmin" # 设置管理员密码，对应 app_config.yaml 代码里的 secret_key 至少8位）
+    volumes:  # 数据卷配置区（用于持久化数据）
+      # 本质是一个存文件的软件，数据就是一个个文件，放到本地文件夹中方便随时翻看
+      # 删除的话，直接删除就行
+      - ./minio-data:/data    # 冒号前面是./ 表示当前电脑的真实文件夹路径，在这个里面创建一个minio-data，把文件存进去
+    command: server /data --console-address ":9001" # 启动命令：以 server 模式运行，数据存 /data，控制台指定用 9001 端口
+    healthcheck: # 健康审查配置区
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]      # 测试命令：使用容器自带的 mc 工具检查本地 MinIO 是否就绪
+      interval: 10s                              # 检查间隔：每隔 10 秒检查一次
+      timeout: 5s                                # 超时时间：如果检查命令 5 秒内没响应，则判定为失败
+      retries: 5                                 # 重试次数：连续失败 5 次（共 50 秒）后，Docker 才将容器状态标记为 unhealthy
+      start_period: 10s                          # 启动缓冲期：容器启动后的前 10 秒内，即使检查失败也不计入 retries 次数

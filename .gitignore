@@ -6,6 +6,8 @@ dist/
 wheels/
 *.egg-info
 md_down/
+docker/minio-data
+/logs
 *.pdf
 *.md
 # Virtual environments

@@ -59,7 +59,7 @@ def builder():
 async def main():
     graph = builder()
     app = graph.compile()
-    textPdf = Path(__file__).parents[2] / "airpods.pdf"
+    textPdf = Path(__file__).parents[2] / "shubiao.pdf"
     md_dir = Path(__file__).parents[2] / "md_down"
     async for chunk in app.astream(
         IngestGraphStateSchema(file_path=textPdf, md_dir=md_dir),

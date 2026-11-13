@@ -32,7 +32,7 @@ async def md_convert_pdf(state: IngestGraphStateSchema):
                 client=client,
                 zip_url=full_zip_url,
                 output_dir=state.md_dir,
-                stem="耳机说明书",
+                stem=state.file_path.name,
             )
             writer(IngestWriterSchema(node="md_convert_pdf", status="success"))
             return {"pdf_to_md_path": md_path}
