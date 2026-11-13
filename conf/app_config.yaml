@@ -11,3 +11,7 @@ vlm:
   base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
   api_key: sk-ws-H.YRPRDID.m1hd.MEUCIEQrkP5ssowDXkDe-f0yiveKsjncaMqeR3xv_JlkNtANAiEAoMIJY_kyoiymNpsErsUuEvDXKobPAkU3CwNAmoJMiFU
   model: qwen3.7-flash
+
+mineru:
+  base_url: 'https://mineru.net/api/v4'
+  token: sk-xzipSujuYCiufw3zMo8MksIrWmTqCXtIK0WQV3Idr7oFQmpJ 
