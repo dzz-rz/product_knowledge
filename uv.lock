@@ -6,10 +6,10 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -315,6 +315,7 @@ dependencies = [
     { name = "langchain-text-splitters" },
     { name = "langgraph-checkpoint-postgres" },
     { name = "loguru" },
+    { name = "markdown-chunker" },
     { name = "minio" },
     { name = "omegaconf" },
     { name = "openai-agents" },
@@ -337,6 +338,7 @@ requires-dist = [
     { name = "langchain-text-splitters", specifier = ">=1.1.2" },
     { name = "langgraph-checkpoint-postgres", specifier = ">=3.1.0" },
     { name = "loguru", specifier = ">=0.7.3" },
+    { name = "markdown-chunker", specifier = ">=0.1.3" },
     { name = "minio", specifier = ">=7.2.20" },
     { name = "omegaconf", specifier = ">=2.3.0" },
     { name = "openai-agents", specifier = ">=0.17.2" },
@@ -1606,6 +1608,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/61/ce/b5bb93d4d9fc7a067f69140b3bb3782f6ad6360bc76e99b6e3d386cb1320/loguru-0.8.0.tar.gz", hash = "sha256:fb3e4623288e37700a0577f6e0ce776cc1860b5d95c657d67f07a2476b304867", size = 71232, upload-time = "2026-11-11T18:50:26.248Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c8/00/9ee7c8da7342b1a5524bca9d036f89e7d1d1e5a6345c9623763eeeac941f/loguru-0.8.0-py3-none-any.whl", hash = "sha256:e0fba09d6f76ba2d2f4bd1757122942f5a670c702e988b5efaeab99dacba0069", size = 69409, upload-time = "2026-11-11T18:50:24.148Z" },
+]
+
+[[package]]
+name = "markdown-chunker"
+version = "0.1.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f7/09/7dc5ec81c2bae6ef57cb2763ee8b044c1d873184847cd9cda134a83236c7/markdown_chunker-0.1.3.tar.gz", hash = "sha256:cc8770543a10c35ce253e5779c07c730d0e6c7c0a012e78a3af8402bb25c014b", size = 90475, upload-time = "2025-02-25T11:38:56.989Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4a/81/daaea4e64e91b7b15689d26b4222650af85f3555555a9e4f6a033c452f1d/markdown_chunker-0.1.3-py3-none-any.whl", hash = "sha256:77da642fa59680c8696157a0c12cddbd6b30b9a57acb178d577150f4c7b752d6", size = 27337, upload-time = "2025-02-25T11:38:53.856Z" },
 ]
 
 [[package]]

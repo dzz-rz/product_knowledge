@@ -19,6 +19,7 @@ dependencies = [
     "langchain-text-splitters>=1.1.2", # 文本分割
     "langgraph-checkpoint-postgres>=3.1.0", # 会话快照存储
     "loguru>=0.7.3",
+    "markdown-chunker>=0.1.3",
     "minio>=7.2.20",
     "omegaconf>=2.3.0", # 读取yaml文件
     "openai-agents>=0.17.2",

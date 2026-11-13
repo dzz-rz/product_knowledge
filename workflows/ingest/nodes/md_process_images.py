@@ -2,7 +2,7 @@ import asyncio
 import base64
 from pathlib import Path
 import re
-from agents import load_prompt
+from agents.prompts import load_prompt
 from utils.log import log
 import aiofiles
 from langgraph.config import get_stream_writer
@@ -46,7 +46,17 @@ async def md_process_images(state: IngestGraphStateSchema):
     """
     writer = get_stream_writer()
     writer(IngestWriterSchema(node="md_process_images", status="running"))
-
+    new_path_dir = state.md_dir / "new_md.md"
+    if new_path_dir.exists():
+        log.info("检测到 new_md.md 已存在，跳过图片处理，直接读取文件...")
+        try:
+            async with aiofiles.open(new_path_dir, mode="r", encoding="utf-8") as f:
+                cached_md_content = await f.read()
+            writer(IngestWriterSchema(node="md_process_images", status="success"))
+            return {"md_content": cached_md_content}  # 把内容原封不动传给下一个节点
+        except Exception as e:
+            log.error(f"读取缓存 md 文件失败: {e}")
+            # 如果读取失败，就继续往下走，重新处理
     if state.pdf_to_md_path is None:
         writer(
             IngestWriterSchema(
@@ -55,55 +65,65 @@ async def md_process_images(state: IngestGraphStateSchema):
         )
         return {"should_continue": False, "error": "无要操作的md文件"}
 
-    async with aiofiles.open(state.pdf_to_md_path, mode="r", encoding="utf-8") as f:
-        md_content = await f.read()
+    try:
+        async with aiofiles.open(state.pdf_to_md_path, mode="r", encoding="utf-8") as f:
+            md_content = await f.read()
 
-    # 1.拿到所在的位置
-    pattern = r"!\[(.*?)\]\(images/([^)]+)\)"
-    matches = [match for match in re.finditer(pattern, md_content)]
-    base_dir = state.pdf_to_md_path.parent / "images"
-    if not base_dir.exists():
-        return
-    content_length = 100
-    prompt = await load_prompt("image_to_description")
-    for match in matches:
-        # log.info(f"0:{match.group(0)}") ![](images/b44261313d1c0cd5d8f4762e0d8ad37c70e31657bced842f270aac34cbb2bc97.jpg)
-        # log.info(f"1:{match.group(1)}") ''
-        # log.info(f"2:{match.group(2)}") b44261313d1c0cd5d8f4762e0d8ad37c70e31657bced842f270aac34cbb2bc97.jpg
+        # 1.拿到所在的位置
+        pattern = r"!\[(.*?)\]\(images/([^)]+)\)"
+        matches = [match for match in re.finditer(pattern, md_content)]
+        base_dir = state.pdf_to_md_path.parent / "images"
+        if not base_dir.exists():
+            return
+        content_length = 100
+        prompt = await load_prompt("image_to_description")
+        for match in matches:
+            # log.info(f"0:{match.group(0)}") ![](images/b44261313d1c0cd5d8f4762e0d8ad37c70e31657bced842f270aac34cbb2bc97.jpg)
+            # log.info(f"1:{match.group(1)}") ''
+            # log.info(f"2:{match.group(2)}") b44261313d1c0cd5d8f4762e0d8ad37c70e31657bced842f270aac34cbb2bc97.jpg
 
-        start_pos = match.start()
-        end_pos = match.end()
-        pre_pos = start_pos - content_length
-        next_pos = end_pos + content_length
+            start_pos = match.start()
+            end_pos = match.end()
+            pre_pos = start_pos - content_length
+            next_pos = end_pos + content_length
 
-        pre_content = md_content[max(0, pre_pos) : start_pos]
-        next_content = md_content[end_pos:next_pos]
-        # 把图片转为base64
-        img_path = base_dir / match.group(2)
-        if not img_path.is_file():
-            continue
+            pre_content = md_content[max(0, pre_pos) : start_pos]
+            next_content = md_content[end_pos:next_pos]
+            # 把图片转为base64
+            img_path = base_dir / match.group(2)
+            if not img_path.is_file():
+                continue
 
-        base64_img = await set_img_to_base64(img_path)
-        # 给大模型得出图解
+            base64_img = await set_img_to_base64(img_path)
+            # 给大模型得出图解
 
-        prompt_template = prompt.format(pre_text=pre_content, next_text=next_content)
-
-        messages = [
-            HumanMessage(
-                content=[
-                    {"type": "text", "text": prompt_template},
-                    {"type": "image_url", "image_url": {"url": base64_img}},
-                ]
+            prompt_template = prompt.format(
+                pre_text=pre_content, next_text=next_content
             )
-        ]
-        results = await vlm_client.ainvoke(messages)
-        description = results.content
-        description = description.replace("\n", "").strip()
-        access_url = await minio_client.upload_file(img_path)
-        new_text = f"![{description}]({access_url})"
-        # 回填
-        md_content = re.sub(pattern, new_text, md_content, count=1)
 
-    new_path_dir = state.md_dir / "new_md.md"
-    async with aiofiles.open(new_path_dir, mode="w", encoding="utf-8") as f:
-        await f.write(md_content)
+            messages = [
+                HumanMessage(
+                    content=[
+                        {"type": "text", "text": prompt_template},
+                        {"type": "image_url", "image_url": {"url": base64_img}},
+                    ]
+                )
+            ]
+            results = await vlm_client.ainvoke(messages)
+            description = results.content
+            description = description.replace("\n", "").strip()
+            access_url = await minio_client.upload_file(img_path)
+            new_text = f"![{description}]({access_url})"
+            # 回填
+            md_content = re.sub(pattern, new_text, md_content, count=1)
+
+        # new_path_dir = state.md_dir / "new_md.md"
+        # async with aiofiles.open(new_path_dir, mode="w", encoding="utf-8") as f:
+        #     await f.write(md_content)
+        writer(IngestWriterSchema(node="md_process_images", status="success"))
+        return {"md_content": md_content}
+    except Exception as e:
+        writer(
+            IngestWriterSchema(node="md_process_images", status="failed", error=str(e))
+        )
+        return {"should_continue": False, "error": str(e)}
