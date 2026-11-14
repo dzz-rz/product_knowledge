@@ -146,6 +146,12 @@ class VectorChunk:
         if await self.client.has_collection(self.collection_name):
             await self.client.drop_collection(self.collection_name)
 
+    async def delete_data(self, file_name: str):
+        """删除相同文件名称下的所有内容"""
+        await self.client.delete(
+            self.collection_name, filter=f'file_name == "{file_name}"'
+        )
+
     async def create_collection(self):
         """创建"""
         if await self.client.has_collection(self.collection_name):
@@ -205,10 +211,10 @@ class VectorChunk:
 
     async def insert_data(self, chunk: IngestMdChunkSchema):
         """插入向量值"""
-        await self.client.delete(
-            self.collection_name,
-            filter=f'file_name == "{chunk.file_name}" and header_chunk_index == {chunk.header_chunk_index}',
-        )
+        # await self.client.delete(
+        #     self.collection_name,
+        #     filter=f'file_name == "{chunk.file_name}" and header_chunk_index == {chunk.header_chunk_index}',
+        # )
 
         # 稀疏向量归一化
         chunk.sparse_vector = await normalize_sparse_dict_async(chunk.sparse_vector)

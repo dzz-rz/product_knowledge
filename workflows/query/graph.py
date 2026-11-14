@@ -4,7 +4,7 @@ from clients.milvus_client import MilvusManager
 from extractors.entity_extractor import VectorChunk, VectorEntity
 from schemas.ingest import IngestGraphContextSchema
 from schemas.query import QueryGraphStateSchema
-
+from langchain_core.messages import HumanMessage
 from .nodes.entity_extract import entity_extract
 from .nodes.hyde_retrieve import hyde_retrieve
 from .nodes.intent_recognize import intent_recognize
@@ -75,7 +75,11 @@ async def main():
     )
     query = "你好"
     async for chunk in app.astream(
-        input=QueryGraphStateSchema(query=query), context=context, stream_mode="custom"
+        input=QueryGraphStateSchema(
+            query=query, messages=[HumanMessage(content=query)]
+        ),
+        context=context,
+        stream_mode="custom",
     ):
         print(chunk)
 

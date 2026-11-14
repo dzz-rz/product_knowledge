@@ -34,7 +34,7 @@ async def md_split_chunks(state: IngestGraphStateSchema):
         # 再给内容进行切分，用markdown_chunker库进行 uv add markdown_chunker
         strategy = MarkdownChunkingStrategy()
         md_chunks = []
-        global_index = 0
+        # global_index = 0
         for header_chunk in header_chunks:
             # 标题
             if header_chunk.metadata:
@@ -53,17 +53,17 @@ async def md_split_chunks(state: IngestGraphStateSchema):
                 "\r", "\n"
             )
             chunks = strategy.chunk_markdown(new_content)
-            for chunk in chunks:
+            for index, chunk in enumerate(chunks):
                 # 标题，内容，文件名称，序号
                 md_chunk = IngestMdChunkSchema(
                     title=title,
                     file_name=state.pdf_to_md_path.name,
                     content=chunk,
-                    header_chunk_index=global_index,
+                    header_chunk_index=index,
                 )
                 md_chunks.append(md_chunk)
-                global_index += 1
-        # log.info(f"切片后：{md_chunks}")
+                # global_index += 1
+        log.info(f"切片后：{md_chunks}")
         writer(IngestWriterSchema(node="md_split_chunks", status="success"))
         return {"md_chunks": md_chunks}
     except Exception as e:

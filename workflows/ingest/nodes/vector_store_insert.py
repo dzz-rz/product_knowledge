@@ -29,7 +29,7 @@ async def vector_store_insert(
 
         dense_vectors: list[list[float]] = [item["dense"] for item in resp]
         sparse_vectors: list[dict[int, float]] = [item["sparse"] for item in resp]
-
+        await context.milvus_chunk_repo.delete_data(state.file_path.name)
         # 传上去
         for chunks, dense_vector, sparse_vector in zip(
             md_chunks, dense_vectors, sparse_vectors
