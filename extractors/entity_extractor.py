@@ -1,8 +1,13 @@
 # 实体
 from pymilvus import AnnSearchRequest, AsyncMilvusClient, DataType, WeightedRanker
 
-from schemas.ingest import VectorEntityInsertSchema, VectorEntitySearchSchema
+from schemas.ingest import (
+    IngestMdChunkSchema,
+    VectorEntityInsertSchema,
+    VectorEntitySearchSchema,
+)
 from utils.l2_normalize import normalize_sparse_dict_async
+from utils.log import log
 
 
 class VectorEntity:
@@ -129,3 +134,87 @@ class VectorEntity:
                 )
 
         return items
+
+
+class VectorChunk:
+    collection_name = "chunk_collection"
+
+    def __init__(self, client: AsyncMilvusClient):
+        self.client = client
+
+    async def drop_collection(self):
+        if await self.client.has_collection(self.collection_name):
+            await self.client.drop_collection(self.collection_name)
+
+    async def create_collection(self):
+        """创建"""
+        if await self.client.has_collection(self.collection_name):
+            return
+
+        schemas = self.client.create_schema(auto_id=True)
+        schemas.add_field(
+            field_name="id", datatype=DataType.INT64, is_primary=True, auto_id=True
+        )
+
+        # chunk的title
+        schemas.add_field(field_name="title", datatype=DataType.VARCHAR, max_length=255)
+        # 文件名称
+        schemas.add_field(
+            field_name="file_name", datatype=DataType.VARCHAR, max_length=255
+        )
+        # 实体名称
+        schemas.add_field(
+            field_name="entity_name", datatype=DataType.VARCHAR, max_length=65535
+        )
+        # 文件内容
+        schemas.add_field(
+            field_name="content", datatype=DataType.VARCHAR, max_length=65535
+        )
+        # chunk_id
+        schemas.add_field(
+            field_name="header_chunk_index",
+            datatype=DataType.INT64,
+        )
+        schemas.add_field(
+            field_name="dense_vector", datatype=DataType.FLOAT_VECTOR, dim=1024
+        )
+        schemas.add_field(
+            field_name="sparse_vector",
+            datatype=DataType.SPARSE_FLOAT_VECTOR,
+        )
+
+        index_params = self.client.prepare_index_params()
+
+        index_params.add_index(
+            field_name="dense_vector",
+            index_type="HNSW",
+            index_name="dense_vector_index",
+            metric_type="COSINE",
+            params={"M": 16, "efConstruction": 200},
+        )
+        index_params.add_index(
+            field_name="sparse_vector",
+            index_type="SPARSE_INVERTED_INDEX",
+            index_name="sparse_vector_index",
+            metric_type="IP",
+            params={"drop_ratio_build": 0.2},
+        )
+        await self.client.create_collection(
+            self.collection_name, schema=schemas, index_params=index_params
+        )
+
+    async def insert_data(self, chunk: IngestMdChunkSchema):
+        """插入向量值"""
+        await self.client.delete(
+            self.collection_name,
+            filter=f'file_name == "{chunk.file_name}" and header_chunk_index == {chunk.header_chunk_index}',
+        )
+
+        # 稀疏向量归一化
+        chunk.sparse_vector = await normalize_sparse_dict_async(chunk.sparse_vector)
+
+        # pydantic转为对象
+        await self.client.insert(self.collection_name, data=[chunk.model_dump()])
+
+        # 强制加载
+        await self.client.load_collection(self.collection_name)

@@ -15,6 +15,9 @@ class IngestMdChunkSchema(BaseModel):
     file_name: str
     content: str
     header_chunk_index: int
+    entity_name: str | None = None
+    dense_vector: list[float] | None = None
+    sparse_vector: dict[int, float] | None = None
 
 
 class VectorEntityInsertSchema(BaseModel):
@@ -64,6 +67,7 @@ class IngestGraphContextSchema(BaseModel):
     """保存一些不会经常变化的对象"""
 
     milvus_entity_repo: Any
+    milvus_chunk_repo: Any
     # 允许非pydantic类型
     model_config = ConfigDict(arbitrary_types_allowed=True)
 

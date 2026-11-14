@@ -5,7 +5,7 @@ from schemas.ingest import (
     IngestWriterSchema,
     VectorEntityInsertSchema,
 )
-from utils.embeddings import get_hybrid_embedding
+from utils.embeddings import get_hybrid_embeddings_batch
 from langgraph.runtime import Runtime
 from langgraph.config import get_stream_writer
 from utils.log import log
@@ -30,7 +30,7 @@ async def chunk_extract_entities(
             "recognize_product",
             {"file_name": state.file_path.name, "context": chunks_content},
         )
-        vectors = await get_hybrid_embedding(entity_name)
+        vectors = await get_hybrid_embeddings_batch([entity_name])
 
         # 2.再写一个 可以进行创建向量集合表且可以实现插入,搜索的类
         # 插入
@@ -38,8 +38,8 @@ async def chunk_extract_entities(
             VectorEntityInsertSchema(
                 file_name=state.file_path.name,
                 entity_name=entity_name,
-                dense_vector=vectors["dense"],
-                sparse_vector=vectors["sparse"],
+                dense_vector=vectors[0]["dense"],
+                sparse_vector=vectors[0]["sparse"],
             )
         )
         log.info(entity_name)
