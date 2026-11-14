@@ -6,8 +6,15 @@ from langchain_core.messages import BaseMessage
 
 
 class QueryGraphStateSchema(BaseModel):
+    """
+    normalized_query:实体识别后正规化的问题
+    entities:实体识别后的返回的实体
+    """
+
     messages: Annotated[list[BaseMessage], add_messages]
     query: str
+    normalized_query: str | None = None
+    entities: str | None = None
     should_continue: bool = True
     error: str | None = None
 
