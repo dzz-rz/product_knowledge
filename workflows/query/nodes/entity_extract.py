@@ -22,10 +22,11 @@ async def entity_extract(
         resp = await ainvoke_llm_json(
             "entity_extract_prompt", {"messages": state.messages, "query": state.query}
         )
+        log.info(resp)
         # json变为对象 loads / 对象变json用 dumps
         # data_dict = json.loads(resp)
         # log.info(f"实体化的{resp.get("normalized_query", "")}")
-        normalized_query = resp.get("normalized_query", "")
+        normalized_query = resp.get("normalized_query", state.query)
         entities = resp.get("entities", "")
         # 从向量数据库中查找对应的实体
         resp = await get_hybrid_embeddings_batch([entities])
@@ -35,7 +36,7 @@ async def entity_extract(
             dense_vectors=[dense_vector], sparse_vectors=[sparse_vector]
         )
         # for item in entity_items:
-        #     log.info(item)
+        log.info(normalized_query)
         writer(QueryWriterSchema(node="entity_extract", status="success"))
         return {
             "should_continue": True,

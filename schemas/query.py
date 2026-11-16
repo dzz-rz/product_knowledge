@@ -17,12 +17,21 @@ class VectorChunkSearchSchema(BaseModel):
     header_chunk_index: int
 
 
+class WebSearchChunkSchema(BaseModel):
+    """网络搜索返回chunk"""
+
+    title: str
+    snippet: str
+    url: str
+
+
 class QueryGraphStateSchema(BaseModel):
     """
     rewritten_query:实体识别后返回的正规化的问题
     entities:实体识别后的返回的实体
     vectors_chunks:向量检索后返回的满足条件的chunks块
     hyde_chunks:hyde检索后返回的满足条件的chunks块
+    web_search_results:网络搜索返回的结果
     """
 
     messages: Annotated[list[BaseMessage], add_messages]
@@ -31,6 +40,7 @@ class QueryGraphStateSchema(BaseModel):
     entities: list[dict[str, Any]] | None = None
     vectors_chunks: list[VectorChunkSearchSchema] | None = None
     hyde_chunks: list[VectorChunkSearchSchema] | None = None
+    web_search_results: list[WebSearchChunkSchema] | None = None
     should_continue: bool = True
     error: str | None = None
 

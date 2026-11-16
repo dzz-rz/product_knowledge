@@ -1,3 +1,5 @@
+import json
+
 from agents.chain import ainvoke_llm_json
 from schemas.query import (
     QueryGraphContextSchema,
@@ -21,10 +23,11 @@ async def hyde_retrieve(
     context = runtime.context
     try:
         results = await ainvoke_llm_json("hyde_retrieve_prompt", {"query": query})
+
         # log.info(results)
         vectors = await get_hybrid_embeddings_batch([results["hypothetical_answer"]])
-        dense_vector = vectors.get("dense", "")
-        sparse_vector = vectors.get("sparse", "")
+        dense_vector = vectors[0].get("dense", "")
+        sparse_vector = vectors[0].get("sparse", "")
         hyde_chunks = await context.milvus_chunk_repo.search_data(
             entities_names=entities,
             dense_vectors=[dense_vector],
