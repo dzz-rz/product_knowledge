@@ -171,6 +171,9 @@ class VectorChunk:
         schemas.add_field(
             field_name="file_name", datatype=DataType.VARCHAR, max_length=255
         )
+        schemas.add_field(
+            field_name="file_url", datatype=DataType.VARCHAR, max_length=1000
+        )
         # 实体名称
         schemas.add_field(
             field_name="entity_name", datatype=DataType.VARCHAR, max_length=65535
@@ -236,7 +239,7 @@ class VectorChunk:
         limit: int = 5,
     ):
         #
-        expr = f"entity_name in {json.dumps(entities_names,ensure_ascii=True)}"
+        expr = f"entity_name in {json.dumps(entities_names,ensure_ascii=False)}"
 
         dense_vectors = AnnSearchRequest(
             data=dense_vectors,
@@ -264,6 +267,7 @@ class VectorChunk:
                 "entity_name",
                 "content",
                 "header_chunk_index",
+                "file_url",
             ],
         )
         list_items: list[VectorChunkSearchSchema] = []
@@ -278,6 +282,7 @@ class VectorChunk:
                         entity_name=entity["entity"]["entity_name"],
                         content=entity["entity"]["content"],
                         header_chunk_index=entity["entity"]["header_chunk_index"],
+                        file_url=entity["entity"]["file_url"],
                     )
                 )
         return list_items

@@ -75,7 +75,9 @@ async def main():
     await context.milvus_chunk_repo.create_collection()
 
     async for chunk in app.astream(
-        IngestGraphStateSchema(file_path=textPdf, md_dir=md_dir),
+        IngestGraphStateSchema(
+            file_path=textPdf, md_dir=md_dir, file_url="http://www.baidu.com"
+        ),
         context=context,
         stream_mode="custom",
     ):

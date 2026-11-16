@@ -11,6 +11,7 @@ class VectorChunkSearchSchema(BaseModel):
     id: int
     distance: float
     title: str
+    file_url: str
     file_name: str
     entity_name: str
     content: str
@@ -33,6 +34,7 @@ class QueryRerankChunksSchema(BaseModel):
     url: str | None = None
     distance: float | None = None
     title: str | None = None
+    file_url: str | None = None
     file_name: str | None = None
     entity_name: str | None = None
     content: str | None = None
@@ -73,3 +75,12 @@ class QueryWriterSchema(BaseModel):
 class QueryGraphContextSchema(BaseModel):
     milvus_chunk_repo: Any
     milvus_entity_repo: Any
+
+
+class QuerySourceInfo(BaseModel):
+    """回复来源标注"""
+
+    # 如果是file，title就=file_name ，如果是web，此刻title就是web
+    title: str
+    url: str
+    source: Literal["web", "file"]

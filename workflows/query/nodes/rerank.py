@@ -25,6 +25,7 @@ async def rerank(state: QueryGraphStateSchema):
             QueryRerankChunksSchema(
                 distance=chunk.distance,
                 title=chunk.title,
+                file_url=chunk.file_url,
                 file_name=chunk.file_name,
                 entity_name=chunk.entity_name,
                 content=chunk.content,

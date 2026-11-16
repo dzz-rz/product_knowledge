@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from schemas.query import QueryWriterSchema
+from schemas.query import QuerySourceInfo, QueryWriterSchema
 
 
 def step_event(step: QueryWriterSchema) -> dict[str, Any]:
@@ -11,3 +11,7 @@ def step_event(step: QueryWriterSchema) -> dict[str, Any]:
 
 def answer_delta_event(delta: str) -> dict[str, Any]:
     return {"type": "answer_delta", "data": delta}
+
+
+def source_url_event(sources: list[QuerySourceInfo]) -> dict[str, Any]:
+    return {"type": "source", "data": [source.model_dump() for source in sources]}

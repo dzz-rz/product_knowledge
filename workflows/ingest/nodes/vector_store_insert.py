@@ -43,6 +43,7 @@ async def vector_store_insert(
                     entity_name=state.entity_name,
                     dense_vector=dense_vector,
                     sparse_vector=sparse_vector,
+                    file_url=state.file_url,
                 )
             )
         writer(IngestWriterSchema(node="vector_store_insert", status="success"))

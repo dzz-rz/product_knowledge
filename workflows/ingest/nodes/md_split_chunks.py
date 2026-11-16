@@ -59,6 +59,7 @@ async def md_split_chunks(state: IngestGraphStateSchema):
                     title=title,
                     file_name=state.pdf_to_md_path.name,
                     content=chunk,
+                    file_url=state.file_url,
                     header_chunk_index=index,
                 )
                 md_chunks.append(md_chunk)

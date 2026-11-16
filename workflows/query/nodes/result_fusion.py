@@ -1,9 +1,13 @@
 from agents.chain import ainvoke_llm_str, astream_llm
-from schemas.query import QueryGraphStateSchema, QueryWriterSchema
+from schemas.query import QueryGraphStateSchema, QuerySourceInfo, QueryWriterSchema
 from langgraph.config import get_stream_writer
 
 from utils.log import log
-from workflows.query.stream_events import answer_delta_event, step_event
+from workflows.query.stream_events import (
+    answer_delta_event,
+    step_event,
+    source_url_event,
+)
 from langchain.messages import AIMessage
 
 
@@ -19,6 +23,16 @@ async def result_fusion(state: QueryGraphStateSchema):
     # 把pydantic模型转为字典
     chunks = [chunk.model_dump() for chunk in state.rerank_chunks]
 
+    sources: list[QuerySourceInfo] = [
+        QuerySourceInfo(
+            title=chunk.url if chunk.source == "web" else chunk.file_name,
+            url=chunk.url if chunk.source == "web" else chunk.file_url,
+            source="web" if chunk.source == "web" else "file",
+        )
+        for chunk in state.rerank_chunks
+    ]
+
+    writer(source_url_event(sources))
     final_answer = ""
     async for delta in astream_llm(
         "result_generate",

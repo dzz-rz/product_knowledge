@@ -11,6 +11,7 @@ from langchain_core.messages import BaseMessage
 class IngestMdChunkSchema(BaseModel):
     """文档切分后"""
 
+    file_url: str
     title: str
     file_name: str
     content: str
@@ -23,6 +24,7 @@ class IngestMdChunkSchema(BaseModel):
 class VectorEntityInsertSchema(BaseModel):
     """插入实体表的结构"""
 
+    file_url: str
     file_name: str
     entity_name: str
     dense_vector: list[float] | None = None
@@ -53,6 +55,7 @@ class IngestGraphStateSchema(BaseModel):
     entity_name:chunk进行实体识别后返回的实体名称
     """
 
+    file_url: str
     file_path: Path
     md_dir: Path
     pdf_to_md_path: Path | None = None

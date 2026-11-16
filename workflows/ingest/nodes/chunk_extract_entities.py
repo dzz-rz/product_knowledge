@@ -36,6 +36,7 @@ async def chunk_extract_entities(
         # 插入
         await context.milvus_entity_repo.insert_data(
             VectorEntityInsertSchema(
+                file_url=state.file_url,
                 file_name=state.file_path.name,
                 entity_name=entity_name,
                 dense_vector=vectors[0]["dense"],
