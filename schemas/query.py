@@ -21,14 +21,16 @@ class QueryGraphStateSchema(BaseModel):
     """
     rewritten_query:实体识别后返回的正规化的问题
     entities:实体识别后的返回的实体
-    chunks:向量检索后返回的满足条件的chunks块
+    vectors_chunks:向量检索后返回的满足条件的chunks块
+    hyde_chunks:hyde检索后返回的满足条件的chunks块
     """
 
     messages: Annotated[list[BaseMessage], add_messages]
     query: str
     rewritten_query: str | None = None
     entities: list[dict[str, Any]] | None = None
-    chunks: list[VectorChunkSearchSchema] | None = None
+    vectors_chunks: list[VectorChunkSearchSchema] | None = None
+    hyde_chunks: list[VectorChunkSearchSchema] | None = None
     should_continue: bool = True
     error: str | None = None
 

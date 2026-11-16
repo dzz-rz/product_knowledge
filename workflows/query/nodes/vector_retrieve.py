@@ -30,9 +30,9 @@ async def vector_retrieve(
             dense_vectors=[dense_vectors],
             sparse_vectors=[sparse_vectors],
         )
-        log.info(chunks)
+        # log.info(chunks)
         writer(QueryWriterSchema(node="vector_retrieve", status="success"))
-        return {"should_continue": True, "chunks": chunks}
+        return {"should_continue": True, "vectors_chunks": chunks}
     except Exception as e:
         writer(QueryWriterSchema(node="vector_retrieve", status="failed", error=str(e)))
         return {"should_continue": False, "error": str(e)}
