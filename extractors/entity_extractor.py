@@ -224,3 +224,12 @@ class VectorChunk:
 
         # 强制加载
         await self.client.load_collection(self.collection_name)
+
+    async def search_data(
+        self,
+        entities: list[str],
+        dense_vectors: list[list[float]],
+        sparse_vectors: list[dict[int, float]],
+        limit: int = 5,
+    ):
+        pass

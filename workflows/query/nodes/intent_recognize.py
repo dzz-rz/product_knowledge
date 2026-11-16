@@ -1,3 +1,5 @@
+import json
+
 from agents.chain import ainvoke_llm_json
 from schemas.query import QueryGraphStateSchema, QueryWriterSchema
 from langgraph.config import get_stream_writer
@@ -16,9 +18,9 @@ async def intent_recognize(state: QueryGraphStateSchema):
                 "messages": state.messages,
             },
         )
-        # log.info(f"resp:{resp}")
+        log.info(resp)
         writer(QueryWriterSchema(node="intent_recognize", status="success"))
-        return {"should_continue": resp.should_continue}
+        return {"should_continue": resp.get("should_continue", False)}
     except Exception as e:
         writer(
             QueryWriterSchema(node="intent_recognize", status="failed", error=str(e))

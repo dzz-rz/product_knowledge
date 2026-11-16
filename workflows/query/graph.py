@@ -2,8 +2,8 @@ from langgraph.graph import END, StateGraph
 
 from clients.milvus_client import MilvusManager
 from extractors.entity_extractor import VectorChunk, VectorEntity
-from schemas.ingest import IngestGraphContextSchema
-from schemas.query import QueryGraphStateSchema
+
+from schemas.query import QueryGraphStateSchema, QueryGraphContextSchema
 from langchain_core.messages import HumanMessage
 from .nodes.entity_extract import entity_extract
 from .nodes.hyde_retrieve import hyde_retrieve
@@ -69,11 +69,11 @@ async def main():
     app = graph.compile()
     milvus_client = MilvusManager()
     await milvus_client.startup()
-    context = IngestGraphContextSchema(
-        milvus_chunk_repo=VectorEntity(milvus_client.client),
-        milvus_entity_repo=VectorChunk(milvus_client.client),
+    context = QueryGraphContextSchema(
+        milvus_entity_repo=VectorEntity(milvus_client.client),
+        milvus_chunk_repo=VectorChunk(milvus_client.client),
     )
-    query = "你好"
+    query = "如何安装电池"
     async for chunk in app.astream(
         input=QueryGraphStateSchema(
             query=query, messages=[HumanMessage(content=query)]
