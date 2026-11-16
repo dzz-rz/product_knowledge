@@ -28,6 +28,7 @@ class WebSearchChunkSchema(BaseModel):
 class QueryRerankChunksSchema(BaseModel):
     """重排序"""
 
+    source: Literal["embedding", "web"]  # 来源
     snippet: str | None = None
     url: str | None = None
     distance: float | None = None

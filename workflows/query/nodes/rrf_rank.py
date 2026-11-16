@@ -1,7 +1,6 @@
 from schemas.query import (
     QueryGraphStateSchema,
     QueryWriterSchema,
-    VectorChunkSearchSchema,
 )
 from langgraph.config import get_stream_writer
 from utils.log import log

@@ -29,6 +29,7 @@ async def rerank(state: QueryGraphStateSchema):
                 entity_name=chunk.entity_name,
                 content=chunk.content,
                 header_chunk_index=chunk.header_chunk_index,
+                source="embedding",
             )
         )
     for chunk in web_chunks:
@@ -36,6 +37,7 @@ async def rerank(state: QueryGraphStateSchema):
             QueryRerankChunksSchema(
                 snippet=chunk.snippet,
                 url=chunk.url,
+                source="web",
             )
         )
 
@@ -67,6 +69,6 @@ async def rerank(state: QueryGraphStateSchema):
             k += 1
 
     final_chunks = resp[0 : min(max(k, min_length), max_length)]
-    log.info(final_chunks)
+    # log.info(final_chunks)
     writer(QueryWriterSchema(node="rerank", status="success"))
     return {"should_continue": True, "rerank_chunks": final_chunks}
