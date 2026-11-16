@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Optional
 
 from langgraph.graph import add_messages
 from pydantic import BaseModel
@@ -21,9 +21,22 @@ class WebSearchChunkSchema(BaseModel):
     """网络搜索返回chunk"""
 
     id: int
-    title: str
     snippet: str
     url: str
+
+
+class QueryRerankChunksSchema(BaseModel):
+    """重排序"""
+
+    snippet: str | None = None
+    url: str | None = None
+    distance: float | None = None
+    title: str | None = None
+    file_name: str | None = None
+    entity_name: str | None = None
+    content: str | None = None
+    header_chunk_index: int | None = None
+    rerank_score: Optional[float] = None  # 重排序后的分数
 
 
 class QueryGraphStateSchema(BaseModel):
@@ -34,6 +47,7 @@ class QueryGraphStateSchema(BaseModel):
     hyde_chunks:hyde检索后返回的满足条件的chunks块
     web_search_results:网络搜索返回的结果
     rrf_results:rrf算法后的结果
+    rerank_chunks:重排序后的结果
     """
 
     messages: Annotated[list[BaseMessage], add_messages]
@@ -43,8 +57,8 @@ class QueryGraphStateSchema(BaseModel):
     vectors_chunks: list[VectorChunkSearchSchema] | None = None
     hyde_chunks: list[VectorChunkSearchSchema] | None = None
     web_search_results: list[WebSearchChunkSchema] | None = None
-
     rrf_results: list[VectorChunkSearchSchema] | None = None
+    rerank_chunks: list[QueryRerankChunksSchema] | None = None
     should_continue: bool = True
     error: str | None = None
 

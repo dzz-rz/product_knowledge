@@ -35,7 +35,7 @@ async def rrf_rank(state: QueryGraphStateSchema):
         chunks_list = list(unique_chunks.values())
         # 直接按照distance从大到小排序
         chunks_list.sort(key=lambda x: x["score"])
-        chunks = [item["chunk"] for item in chunks_list]
+        chunks = [item["chunk"] for item in chunks_list][:10]
         writer(QueryWriterSchema(node="rrf_rank", status="success"))
         return {"should_continue": True, "rrf_results": chunks}
     except Exception as e:
