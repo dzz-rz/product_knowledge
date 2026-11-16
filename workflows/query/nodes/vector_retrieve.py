@@ -17,15 +17,22 @@ async def vector_retrieve(
     writer = get_stream_writer()
     writer(QueryWriterSchema(node="vector_retrieve", status="running"))
     context = runtime.context
-    # try:
-    #     # 1.实体向量化
-
-    #     # [{},{}]
-    #     # log.info(resp)
-
-    #     log.info(entity_items)
-    #     writer(QueryWriterSchema(node="vector_retrieve", status="failed", error=str(e)))
-    #     return {"should_continue": False, "error": str(e)}
-    # except Exception as e:
-    #     writer(QueryWriterSchema(node="vector_retrieve", status="failed", error=str(e)))
-    #     return {"should_continue": False, "error": str(e)}
+    query = state.rewritten_query
+    entities_names = [entity["entity_name"] for entity in state.entities]
+    # log.info(f"名称:{entities_names}")
+    try:
+        # 1.问题向量化
+        vectors = await get_hybrid_embeddings_batch([query])
+        dense_vectors = vectors[0].get("dense")
+        sparse_vectors = vectors[0].get("sparse")
+        chunks = await context.milvus_chunk_repo.search_data(
+            entities_names=entities_names,
+            dense_vectors=[dense_vectors],
+            sparse_vectors=[sparse_vectors],
+        )
+        log.info(chunks)
+        writer(QueryWriterSchema(node="vector_retrieve", status="success"))
+        return {"should_continue": True, "chunks": chunks}
+    except Exception as e:
+        writer(QueryWriterSchema(node="vector_retrieve", status="failed", error=str(e)))
+        return {"should_continue": False, "error": str(e)}

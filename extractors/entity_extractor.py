@@ -1,4 +1,6 @@
 # 实体
+import json
+
 from pymilvus import AnnSearchRequest, AsyncMilvusClient, DataType, WeightedRanker
 
 from schemas.ingest import (
@@ -6,6 +8,7 @@ from schemas.ingest import (
     VectorEntityInsertSchema,
     VectorEntitySearchSchema,
 )
+from schemas.query import VectorChunkSearchSchema
 from utils.l2_normalize import normalize_sparse_dict_async
 from utils.log import log
 
@@ -227,9 +230,54 @@ class VectorChunk:
 
     async def search_data(
         self,
-        entities: list[str],
+        entities_names: list[str],
         dense_vectors: list[list[float]],
         sparse_vectors: list[dict[int, float]],
         limit: int = 5,
     ):
-        pass
+        #
+        expr = f"entity_name in {json.dumps(entities_names,ensure_ascii=True)}"
+
+        dense_vectors = AnnSearchRequest(
+            data=dense_vectors,
+            anns_field="dense_vector",
+            param={"metric_type": "COSINE"},
+            expr=expr,
+            limit=limit,
+        )
+        sparse_vectors = AnnSearchRequest(
+            data=sparse_vectors,
+            anns_field="sparse_vector",
+            limit=limit,
+            expr=expr,
+            param={"metric_type": "IP"},
+        )
+        ranker = WeightedRanker(0.5, 0.5, norm_score=True)
+        results = await self.client.hybrid_search(
+            self.collection_name,
+            reqs=[dense_vectors, sparse_vectors],
+            ranker=ranker,
+            limit=limit,
+            output_fields=[
+                "title",
+                "file_name",
+                "entity_name",
+                "content",
+                "header_chunk_index",
+            ],
+        )
+        list_items: list[VectorChunkSearchSchema] = []
+        for entities in results:
+            for entity in entities:
+                list_items.append(
+                    VectorChunkSearchSchema(
+                        id=entity["id"],
+                        distance=entity["distance"],
+                        title=entity["entity"]["title"],
+                        file_name=entity["entity"]["file_name"],
+                        entity_name=entity["entity"]["entity_name"],
+                        content=entity["entity"]["content"],
+                        header_chunk_index=entity["entity"]["header_chunk_index"],
+                    )
+                )
+        return list_items

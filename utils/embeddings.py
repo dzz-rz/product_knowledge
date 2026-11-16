@@ -2,7 +2,7 @@ import asyncio
 import dashscope
 
 
-async def get_hybrid_embeddings_batch(texts, batch_size=10):
+async def get_hybrid_embeddings_batch(texts: list[str], batch_size=10):
     """
     批量获取文本的混合向量（稠密 + 稀疏）。
 
