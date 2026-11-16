@@ -1,6 +1,6 @@
 import json
 
-from schemas.query import QueryGraphStateSchema, QueryWriterSchema
+from schemas.query import QueryGraphStateSchema, QueryWriterSchema, WebSearchChunkSchema
 from langgraph.config import get_stream_writer
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from conf import app_config
@@ -44,9 +44,8 @@ async def web_search(state: QueryGraphStateSchema):
                 snippet = page.get("snippet", "")
                 url = page.get("url", "")
                 web_contents.append(
-                    web_contents.append(
-                        f"[{idx}] 标题: {title}\n内容: {snippet}\n来源: {url}"
-                    )
+                    WebSearchChunkSchema(title=title, snippet=snippet, url=url, id=idx)
+                    # f"[{idx}] 标题: {title}\n内容: {snippet}\n来源: {url}"
                 )
             # final_context = "\n\n".join(web_contents)
 
