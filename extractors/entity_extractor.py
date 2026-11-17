@@ -80,11 +80,11 @@ class VectorEntity:
     async def insert_data(self, entity: VectorEntityInsertSchema):
         """插入数据"""
         # 1.先删除同名实体
-        await self.client.delete(
+        res = await self.client.delete(
             self.collection_name,
             filter=f'file_name == "{entity.file_name}" and entity_name == "{entity.entity_name}"',
         )
-
+        print("删除结果", res)
         # 把稀疏向量的值进行归一化
         entity.sparse_vector = await normalize_sparse_dict_async(entity.sparse_vector)
         # pydantic转为字典

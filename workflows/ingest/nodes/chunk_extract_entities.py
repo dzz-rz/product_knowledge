@@ -33,16 +33,22 @@ async def chunk_extract_entities(
         vectors = await get_hybrid_embeddings_batch([entity_name])
 
         # 2.再写一个 可以进行创建向量集合表且可以实现插入,搜索的类
-        # 插入
-        await context.milvus_entity_repo.insert_data(
-            VectorEntityInsertSchema(
-                file_url=state.file_url,
-                file_name=state.file_path.name,
-                entity_name=entity_name,
-                dense_vector=vectors[0]["dense"],
-                sparse_vector=vectors[0]["sparse"],
-            )
+        res = await context.milvus_entity_repo.search_entity(
+            dense_vectors=[vectors[0]["dense"]],
+            sparse_vectors=[vectors[0]["sparse"]],
         )
+        log.info(f"实体识别{res}")
+        if res and res[0][0]["distance"] < 0.95:
+            # 插入
+            await context.milvus_entity_repo.insert_data(
+                VectorEntityInsertSchema(
+                    file_url=state.file_url,
+                    file_name=state.file_path.name,
+                    entity_name=entity_name,
+                    dense_vector=vectors[0]["dense"],
+                    sparse_vector=vectors[0]["sparse"],
+                )
+            )
         log.info(entity_name)
         writer(IngestWriterSchema(node="chunk_extract_entities", status="running"))
         return {"should_continue": True, "entity_name": entity_name}

@@ -146,12 +146,14 @@ class PureHTTPMinioClient:
 
         self._bucket_checked = True
 
-    async def upload_file(self, file_path: Path) -> str:
+    async def upload_file(
+        self, file_path: Path, file_name: Optional[str] = None
+    ) -> str:
         file_path = Path(file_path)
         if not file_path.is_file():
             raise FileNotFoundError(f"文件不存在: {file_path}")
 
-        object_name = file_path.name
+        object_name = file_path.name if file_name == "" else file_name
         url_path = f"/{self.bucket_name}/{object_name}"
 
         client = await self._get_client()
