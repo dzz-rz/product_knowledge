@@ -57,6 +57,14 @@ class MilvusConfig(BaseModel):
     password: str
 
 
+class PostgreConfig(BaseModel):
+    host: str
+    port: int
+    user: str
+    password: str
+    database: str
+
+
 class RAGConfig(BaseModel):
     bailian: BianlianConfig
     llm: LLMConfig
@@ -65,6 +73,7 @@ class RAGConfig(BaseModel):
     minio: MinioConfig
     log: LogConfig
     milvus: MilvusConfig
+    postgre: PostgreConfig
 
 
 config_path = Path(__file__).parent / "app_config.yaml"

@@ -1,8 +1,10 @@
 from langgraph.graph import END, StateGraph
 
+from clients import postgre_client
+from clients import milvus_client
 from clients.milvus_client import MilvusManager
 from extractors.entity_extractor import VectorChunk, VectorEntity
-
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from schemas.query import QueryGraphStateSchema, QueryGraphContextSchema
 from langchain_core.messages import HumanMessage
 from .nodes.entity_extract import entity_extract
@@ -64,22 +66,30 @@ def graph_builder():
     return graph
 
 
+async def get_graph():
+    graph_builder = graph_builder()
+    checkpointer = AsyncPostgresSaver(conn=postgre_client.pool)
+    await checkpointer.setup()
+    graph = graph_builder.compile(checkpointer=checkpointer)
+    return graph
+
+
 async def main():
-    graph = graph_builder()
-    app = graph.compile()
-    milvus_client = MilvusManager()
-    await milvus_client.startup()
+    await postgre_client.startup()
+    graph = await get_graph()
+
     context = QueryGraphContextSchema(
         milvus_entity_repo=VectorEntity(milvus_client.client),
         milvus_chunk_repo=VectorChunk(milvus_client.client),
     )
     query = "如何安装电池"
-    async for chunk in app.astream(
+    async for chunk in graph.astream(
         input=QueryGraphStateSchema(
             query=query, messages=[HumanMessage(content=query)]
         ),
         context=context,
         stream_mode="custom",
+        config={"configurable": {"thread_id": "001"}},
     ):
         print(chunk)
 

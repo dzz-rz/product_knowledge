@@ -51,3 +51,6 @@ class MilvusManager:
                 log.error(f"关闭 Milvus 连接时出错: {e}")
             finally:
                 self.client = None
+
+
+milvus_client = MilvusManager()

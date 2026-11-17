@@ -64,5 +64,46 @@ services:
       - "etcd"                                            # 依赖 etcd 服务，确保先启动
       - "minio"                                           # 依赖 minio 服务，确保先启动
   
+  # -------------------- PostgreSQL 服务 --------------------
+  # PostgreSQL 关系型数据库，可用于 Milvus 的元数据管理或其他业务数据存储
+  postgres:
+    # 容器名称
+    container_name: postgres
+    # 使用 PostgreSQL 16 的 Alpine 轻量版镜像
+    image: postgres:16-alpine
+    # 重启策略：除非手动停止，否则总是重启
+    restart: unless-stopped
+    # 环境变量配置
+    environment:
+      # 数据库用户名（从 .env 文件读取）
+      POSTGRES_USER: ${POSTGRES_USER}
+      # 数据库密码（从 .env 文件读取）
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # 默认数据库名称（从 .env 文件读取）
+      POSTGRES_DB: ${POSTGRES_DB}
+      # 设置时区为上海（东八区）
+      TZ: Asia/Shanghai
+      # PostgreSQL 数据目录位置
+      PGDATA: /var/lib/postgresql/data/pgdata
+    # 端口映射（主机端口:容器端口）
+    ports:
+      # PostgreSQL 默认端口映射（主机 5433 -> 容器 5432）
+      - "5433:5432"
+    # 持久化数据卷，存储数据库文件
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # 健康检查配置
+    healthcheck:
+      # 使用 pg_isready 工具检查数据库是否就绪
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # 每 10 秒检查一次
+      interval: 10s
+      # 检查超时时间 5 秒
+      timeout: 5s
+      # 连续失败 5 次标记为不健康
+      retries: 5
+      # 启动后等待 10 秒才开始健康检查
+      start_period: 10s
 volumes:
-  milvus_data:    # 声明 milvus_data 这个命名卷
+  milvus_data:    # 声明 milvus_data 这个命名卷 
+  postgres_data: 

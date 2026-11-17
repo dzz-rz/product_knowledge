@@ -5,6 +5,7 @@ import tempfile
 import uuid
 
 from fastapi.responses import StreamingResponse
+from clients import milvus_client
 from clients.milvus_client import MilvusManager
 from extractors.entity_extractor import VectorChunk, VectorEntity
 from schemas.ingest import (
@@ -30,7 +31,6 @@ async def _streaming_event(
     file_url: str,
     object_name: str,
     file_name: str,
-    milvus_client,
 ):
     """SSE生成器"""
     try:
@@ -92,8 +92,6 @@ async def upload_file(file: UploadFile = File(...)):
         log.error(f"文件上传失败:{str(e)}")
         raise
 
-    milvus_client = MilvusManager()
-    await milvus_client.startup()
     # 流式返回ingest agent执行的情况，因为要把节点情况也要给前端返回
     # 一般情况下，使用StreamingResponse返回数据，都是通过一个函数来yield
     return StreamingResponse(
@@ -103,7 +101,6 @@ async def upload_file(file: UploadFile = File(...)):
             file_name=file_name,
             file_path=local_path,
             object_name=object_name,
-            milvus_client=milvus_client,
         ),
         media_type="text/event-stream",
         headers={
