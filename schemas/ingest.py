@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from langgraph.graph import add_messages
 from pydantic import BaseModel, ConfigDict
@@ -15,6 +16,7 @@ class IngestMdChunkSchema(BaseModel):
     title: str
     file_name: str
     content: str
+    chunk_id: UUID
     header_chunk_index: int
     product_name: str | None = None
     dense_vector: list[float] | None = None

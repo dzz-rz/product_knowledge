@@ -1,4 +1,5 @@
 import json
+from uuid import uuid4
 
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 from langgraph.config import get_stream_writer
@@ -59,6 +60,7 @@ async def md_split_chunks(state: IngestGraphStateSchema):
                 # 标题，内容，文件名称，序号
                 md_chunk = IngestMdChunkSchema(
                     title=title,
+                    chunk_id=uuid4().hex,
                     file_name=state.pdf_to_md_path.name,
                     content=chunk,
                     file_url=state.file_url,

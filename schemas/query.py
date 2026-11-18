@@ -1,4 +1,5 @@
 from typing import Annotated, Any, Literal, Optional
+from uuid import UUID
 
 from langgraph.graph import add_messages
 from pydantic import BaseModel
@@ -13,6 +14,7 @@ class VectorChunkSearchSchema(BaseModel):
     title: str
     file_url: str
     file_name: str
+    chunk_id: UUID
     product_name: str
     content: str
     header_chunk_index: int

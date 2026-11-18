@@ -31,14 +31,17 @@ async def vector_store_insert(
         sparse_vectors: list[dict[int, float]] = [item["sparse"] for item in resp]
         await context.milvus_chunk_repo.delete_data(state.file_path.name)
         # 传上去
+
+        list_items: list[IngestMdChunkSchema] = []
         for chunks, dense_vector, sparse_vector in zip(
             md_chunks, dense_vectors, sparse_vectors
         ):
-            await context.milvus_chunk_repo.insert_data(
+            list_items.append(
                 IngestMdChunkSchema(
                     title=chunks.title,
                     file_name=chunks.file_name,
                     content=chunks.content,
+                    chunk_id=chunks.chunk_id,
                     header_chunk_index=chunks.header_chunk_index,
                     product_name=state.product_name,
                     dense_vector=dense_vector,
@@ -46,6 +49,7 @@ async def vector_store_insert(
                     file_url=state.file_url,
                 )
             )
+        await context.milvus_chunk_repo.insert_data(list_items)
         writer(IngestWriterSchema(node="vector_store_insert", status="success"))
         return {"should_continue": True}
     except Exception as e:

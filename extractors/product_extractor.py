@@ -8,6 +8,7 @@ from schemas.ingest import (
     VectorProductInsertSchema,
     VectorProductSearchSchema,
 )
+from schemas.neo4j import MilvusEntityInsertSchema, MilvusEntitySearchSchema
 from schemas.query import VectorChunkSearchSchema
 from utils.l2_normalize import normalize_sparse_dict_async
 from utils.log import log
@@ -177,6 +178,9 @@ class VectorChunk:
             field_name="file_name", datatype=DataType.VARCHAR, max_length=255
         )
         schemas.add_field(
+            field_name="chunk_id", datatype=DataType.VARCHAR, max_length=1000
+        )
+        schemas.add_field(
             field_name="file_url", datatype=DataType.VARCHAR, max_length=1000
         )
         # 产品名称
@@ -220,7 +224,7 @@ class VectorChunk:
             self.collection_name, schema=schemas, index_params=index_params
         )
 
-    async def insert_data(self, chunk: IngestMdChunkSchema):
+    async def insert_data(self, chunks: list[IngestMdChunkSchema]):
         """插入向量值"""
         # await self.client.delete(
         #     self.collection_name,
@@ -228,10 +232,12 @@ class VectorChunk:
         # )
 
         # 稀疏向量归一化
-        chunk.sparse_vector = await normalize_sparse_dict_async(chunk.sparse_vector)
+        for chunk in chunks:
+            chunk.sparse_vector = await normalize_sparse_dict_async(chunk.sparse_vector)
 
+        data_dicts = [chunk.model_dump() for chunk in chunks]
         # pydantic转为对象
-        await self.client.insert(self.collection_name, data=[chunk.model_dump()])
+        await self.client.insert(self.collection_name, data=data_dicts)
 
         # 强制加载
         await self.client.load_collection(self.collection_name)
@@ -274,6 +280,7 @@ class VectorChunk:
             output_fields=[
                 "title",
                 "file_name",
+                "chunk_id",
                 "product_name",
                 "content",
                 "header_chunk_index",
@@ -289,10 +296,151 @@ class VectorChunk:
                         distance=product["distance"],
                         title=product["entity"]["title"],
                         file_name=product["entity"]["file_name"],
+                        chunk_id=product["entity"]["chunk_id"],
                         product_name=product["entity"]["product_name"],
                         content=product["entity"]["content"],
                         header_chunk_index=product["entity"]["header_chunk_index"],
                         file_url=product["entity"]["file_url"],
+                    )
+                )
+        return list_items
+
+
+class VectorEntity:
+
+    collection_name = "entity_collection"
+
+    def __init__(self, client: AsyncMilvusClient):
+        self.client = client
+
+    async def drop_collection(self):
+        if await self.client.has_collection(self.collection_name):
+            await self.client.drop_collection(self.collection_name)
+
+    async def create_collection(self):
+        if await self.client.has_collection(self.collection_name):
+            return
+        # 创建
+        schemas = self.client.create_schema(
+            auto_id=True, enable_dynamic_field=True  # 开启动态字段
+        )
+        schemas.add_field(
+            field_name="id", datatype=DataType.INT64, is_primary=True, auto_id=True
+        )
+        schemas.add_field(
+            field_name="dense_vector", datatype=DataType.FLOAT_VECTOR, dim=1024
+        )
+        schemas.add_field(
+            field_name="sparse_vector", datatype=DataType.SPARSE_FLOAT_VECTOR
+        )
+        schemas.add_field(
+            field_name="chunk_id", datatype=DataType.INT64, max_length=65535
+        )
+        schemas.add_field(
+            field_name="entity_name", datatype=DataType.VARCHAR, max_lenght=65535
+        )
+        # 这个实体所在的产品名称
+        schemas.add_field(
+            field_name="product_name", datatype=DataType.VARCHAR, max_lenght=65535
+        )
+
+        index_params = self.client.prepare_index_params()
+        index_params.add_index(
+            field_name="dense_vector",
+            index_type="HNSW",
+            index_name="dense_vector_index",
+            metric_type="COSINE",
+            params={"M": 16, "efConstruction": 200},
+        )
+        index_params.add_index(
+            field_name="sparse_vector",
+            index_type="SPARSE_INVERTED_INDEX",
+            index_name="sparse_vector_index",
+            metric_type="IP",  # 用什么样子去量它们之间的距离或者相似度
+            params={"drop_ratio_build": 0.2},
+        )
+        await self.client.create_collection(
+            self.collection_name, schema=schemas, index_params=index_params
+        )
+
+    async def delete_entities_by_product(self, product_name: str):
+        await self.client.delete(
+            self.collection_name, filter=f'prodcut_name == "{product_name}"'
+        )
+
+    async def insert_collection(self, entities: list[MilvusEntityInsertSchema]):
+        """插入内容 一次性添加多条，添加多条比较好，不然就浪费了批量能力
+
+        插入的时候需要chunk_id ，这是因为 一个chunk会识别出好几个实体，需要用chunk_id来定位
+        """
+        # 对每个实体的稀疏向量进行归一化
+        for entity in entities:
+            entity.sparse_vector = await normalize_sparse_dict_async(
+                entity.sparse_vector
+            )
+
+        data_dicts = [entity.model_dump() for entity in entities]
+
+        # 插入
+        await self.client.insert(self.collection_name, data=data_dicts)
+
+        # 强制加载
+        await self.client.load_collection(self.collection_name)
+
+    async def search_data(
+        self,
+        product_name: str,
+        entity_names: list[str],
+        sparse_vectors: list[dict[int, float]],
+        dense_vectors: list[list[float]],
+        limit: int = 5,
+    ):
+        """搜索
+        args:
+            product_names:产品名称
+            entity_names:实体名称
+        """
+        dense_req = AnnSearchRequest(
+            data=dense_vectors,
+            anns_field="dense_vector",
+            param={"metric_type": "COSINE"},
+            limit=limit,
+            filter=f'product_name == "{product_name}" and {entity_names} in entity_names',
+        )
+        # 稀疏向量归一化
+        sparse_vectors_list = []
+        for vectors in sparse_vectors:
+            sparse_vectors_list.append(await normalize_sparse_dict_async(vectors))
+        sparse_req = AnnSearchRequest(
+            data=sparse_vectors_list,
+            anns_field="sparse_vector",
+            param={"metric_type": "IP"},
+            limit=limit,
+            filter=f'product_name == "{product_name}" and {entity_names} in entity_names',
+        )
+        # norm_score=True 把各路检索结果加权合并前， 先对每一路的原始分数做归一化
+        ranker = WeightedRanker(0, 4, 0.6, norm_score=True)
+
+        results = self.client.hybrid_search(
+            self.collection_name,
+            reqs=[dense_req, sparse_req],
+            ranker=ranker,
+            output_fields=["chunk_id", "entity_name", "product_name"],
+            limit=limit,
+        )
+        list_items: list[MilvusEntitySearchSchema] = []
+        for entities in results:
+            for entity in entities:
+                distance = entity["distance"]
+                if distance < 0.5:
+                    continue
+                list_items.append(
+                    MilvusEntitySearchSchema(
+                        id=entity["id"],
+                        distance=entity["distance"],
+                        chunk_id=entity["entity"]["chunk_id"],
+                        entity_name=entity["entity"]["entity_name"],
+                        product_name=entity["entity"]["product_name"],
                     )
                 )
         return list_items
