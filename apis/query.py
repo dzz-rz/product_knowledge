@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from clients import milvus_client
 from utils.log import log
 from clients.milvus_client import MilvusManager
-from extractors.entity_extractor import VectorChunk, VectorEntity
+from extractors.product_extractor import VectorChunk, VectorProduct
 from schemas.query import (
     QueryGraphContextSchema,
     QueryGraphStateSchema,
@@ -30,7 +30,7 @@ async def _streaming_event(query: str, thread_id: str, milvus_client):
     state = QueryGraphStateSchema(query=query, messages=[HumanMessage(content=query)])
     context = QueryGraphContextSchema(
         milvus_chunk_repo=VectorChunk(client=milvus_client.client),
-        milvus_entity_repo=VectorEntity(client=milvus_client.client),
+        milvus_product_repo=VectorProduct(client=milvus_client.client),
     )
     try:
         async for chunk in graph.astream(

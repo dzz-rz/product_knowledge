@@ -27,7 +27,7 @@ async def rerank(state: QueryGraphStateSchema):
                 title=chunk.title,
                 file_url=chunk.file_url,
                 file_name=chunk.file_name,
-                entity_name=chunk.entity_name,
+                product_name=chunk.product_name,
                 content=chunk.content,
                 header_chunk_index=chunk.header_chunk_index,
                 source="embedding",

@@ -9,6 +9,11 @@ md_down/
 docker/minio-data
 docker/volumes
 docker/milvus
+docker/neo4j-data
+docker/neo4j-logs
+docker/neo4j-plugins
+
+
 *log
 eval/*json
 /logs

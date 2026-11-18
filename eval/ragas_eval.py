@@ -53,7 +53,7 @@ from langchain_core.messages import HumanMessage
 from conf import app_config
 from workflows.query.graph import graph_builder as builder
 from schemas.query import QueryGraphContextSchema, QueryGraphStateSchema
-from extractors.entity_extractor import VectorChunk, VectorEntity
+from extractors.product_extractor import VectorChunk, VectorProduct
 from clients.milvus_client import milvus_client
 from utils.embeddings import get_hybrid_embeddings_batch
 
@@ -196,10 +196,10 @@ async def run_query_pipeline(
         query=question,
     )
     await milvus_client.startup()
-    product_repo = VectorEntity(milvus_client.client)
+    product_repo = VectorProduct(milvus_client.client)
     chunk_repo = VectorChunk(milvus_client.client)
     context_obj = QueryGraphContextSchema(
-        milvus_entity_repo=product_repo,
+        milvus_product_repo=product_repo,
         milvus_chunk_repo=chunk_repo,
     )
 

@@ -4,11 +4,11 @@ from langgraph.graph import END, StateGraph
 
 from clients import milvus_client
 from clients.milvus_client import MilvusManager
-from extractors.entity_extractor import VectorEntity, VectorChunk
+from extractors.product_extractor import VectorProduct, VectorChunk
 from schemas.ingest import IngestGraphContextSchema, IngestGraphStateSchema
 
 
-from .nodes.chunk_extract_entities import chunk_extract_entities
+from .nodes.chunk_extract_products import chunk_extract_products
 from .nodes.md_convert_pdf import md_convert_pdf
 from .nodes.md_process_images import md_process_images
 from .nodes.md_split_chunks import md_split_chunks
@@ -31,7 +31,7 @@ def builder():
     graph.add_node("convert_pdf", md_convert_pdf)
     graph.add_node("process_images", md_process_images)
     graph.add_node("split_chunks", md_split_chunks)
-    graph.add_node("extract_entities", chunk_extract_entities)
+    graph.add_node("extract_products", chunk_extract_products)
     graph.add_node("store_vectors", vector_store_insert)
     graph.set_entry_point("upload_pdf")
 
@@ -48,11 +48,11 @@ def builder():
     )
 
     graph.add_conditional_edges(
-        "split_chunks", should_continue, {"continue": "extract_entities", "end": END}
+        "split_chunks", should_continue, {"continue": "extract_products", "end": END}
     )
 
     graph.add_conditional_edges(
-        "extract_entities", should_continue, {"continue": "store_vectors", "end": END}
+        "extract_products", should_continue, {"continue": "store_vectors", "end": END}
     )
     graph.add_edge("store_vectors", END)
 
@@ -65,11 +65,11 @@ async def main():
     textPdf = Path(__file__).parents[2] / "shubiao.pdf"
     md_dir = Path(__file__).parents[2] / "md_down"
     context = IngestGraphContextSchema(
-        milvus_entity_repo=VectorEntity(client=milvus_client.client),
+        milvus_product_repo=VectorProduct(client=milvus_client.client),
         milvus_chunk_repo=VectorChunk(client=milvus_client.client),
     )
-    await context.milvus_entity_repo.drop_collection()
-    await context.milvus_entity_repo.create_collection()
+    await context.milvus_product_repo.drop_collection()
+    await context.milvus_product_repo.create_collection()
     await context.milvus_chunk_repo.drop_collection()
     await context.milvus_chunk_repo.create_collection()
 

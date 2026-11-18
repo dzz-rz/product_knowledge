@@ -2,11 +2,11 @@ from langgraph.graph import END, StateGraph
 
 from clients.postgre_client import postgre_client
 from clients.milvus_client import milvus_client
-from extractors.entity_extractor import VectorChunk, VectorEntity
+from extractors.product_extractor import VectorChunk, VectorProduct
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from schemas.query import QueryGraphStateSchema, QueryGraphContextSchema
 from langchain_core.messages import HumanMessage
-from .nodes.entity_extract import entity_extract
+from .nodes.product_extract import product_extract
 from .nodes.hyde_retrieve import hyde_retrieve
 from .nodes.intent_recognize import intent_recognize
 from .nodes.rerank import rerank
@@ -28,7 +28,7 @@ def should_continue(state: QueryGraphStateSchema) -> str:
 def graph_builder():
     graph = StateGraph(state_schema=QueryGraphStateSchema)
     graph.add_node(intent_recognize)  # 意图识别
-    graph.add_node(entity_extract)  # 实体识别
+    graph.add_node(product_extract)  # 产品识别
     graph.add_node(vector_retrieve)  # 向量检索
     graph.add_node(hyde_retrieve)  # hyde检索
     graph.add_node(web_search)  # 网络搜索
@@ -39,10 +39,10 @@ def graph_builder():
     graph.set_entry_point("intent_recognize")
 
     graph.add_conditional_edges(
-        "intent_recognize", should_continue, {"continue": "entity_extract", "end": END}
+        "intent_recognize", should_continue, {"continue": "product_extract", "end": END}
     )
     graph.add_conditional_edges(
-        "entity_extract", should_continue, {"continue": "vector_retrieve", "end": END}
+        "product_extract", should_continue, {"continue": "vector_retrieve", "end": END}
     )
     graph.add_conditional_edges(
         "vector_retrieve", should_continue, {"continue": "hyde_retrieve", "end": END}
@@ -78,7 +78,7 @@ async def main():
     graph = await get_graph()
 
     context = QueryGraphContextSchema(
-        milvus_entity_repo=VectorEntity(milvus_client.client),
+        milvus_product_repo=VectorProduct(milvus_client.client),
         milvus_chunk_repo=VectorChunk(milvus_client.client),
     )
     query = "如何安装电池"

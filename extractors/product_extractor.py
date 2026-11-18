@@ -1,20 +1,20 @@
-# 实体
+# 产品
 import json
 
 from pymilvus import AnnSearchRequest, AsyncMilvusClient, DataType, WeightedRanker
 
 from schemas.ingest import (
     IngestMdChunkSchema,
-    VectorEntityInsertSchema,
-    VectorEntitySearchSchema,
+    VectorProductInsertSchema,
+    VectorProductSearchSchema,
 )
 from schemas.query import VectorChunkSearchSchema
 from utils.l2_normalize import normalize_sparse_dict_async
 from utils.log import log
 
 
-class VectorEntity:
-    collection_name = "entity_collection"
+class VectorProduct:
+    collection_name = "product_collection"
 
     def __init__(self, client: AsyncMilvusClient):
         self.client = client
@@ -37,9 +37,9 @@ class VectorEntity:
         schemas.add_field(
             field_name="file_name", datatype=DataType.VARCHAR, max_length=255
         )
-        # 实体名
+        # 提取出来的产品名
         schemas.add_field(
-            field_name="entity_name", datatype=DataType.VARCHAR, max_length=65535
+            field_name="product_name", datatype=DataType.VARCHAR, max_length=65535
         )
         # 稠密向量
         schemas.add_field(
@@ -77,30 +77,30 @@ class VectorEntity:
             index_params=index_params,
         )
 
-    async def insert_data(self, entity: VectorEntityInsertSchema):
+    async def insert_data(self, product: VectorProductInsertSchema):
         """插入数据"""
-        # 1.先删除同名实体
+        # 1.先删除同名产品
         res = await self.client.delete(
             self.collection_name,
-            filter=f'file_name == "{entity.file_name}" and entity_name == "{entity.entity_name}"',
+            filter=f'file_name == "{product.file_name}" and product_name == "{product.product_name}"',
         )
         print("删除结果", res)
         # 把稀疏向量的值进行归一化
-        entity.sparse_vector = await normalize_sparse_dict_async(entity.sparse_vector)
+        product.sparse_vector = await normalize_sparse_dict_async(product.sparse_vector)
         # pydantic转为字典
         # 插入
-        await self.client.insert(self.collection_name, data=[entity.model_dump()])
+        await self.client.insert(self.collection_name, data=[product.model_dump()])
 
         # 强制加载
         await self.client.load_collection(self.collection_name)
 
-    async def search_entity(
+    async def search_product(
         self,
         dense_vectors: list[list[float]],
         sparse_vectors: list[dict[int, float]],
         limit: int = 5,
     ):
-        """查询实体"""
+        """查询产品"""
 
         dense_req = AnnSearchRequest(
             data=dense_vectors,
@@ -108,8 +108,13 @@ class VectorEntity:
             param={"metric_type": "COSINE"},
             limit=limit,
         )
+        # 稀疏向量做归一化
+        sparse_vectors_list = []
+        for vector in sparse_vectors:
+            res = await normalize_sparse_dict_async(vector)
+            sparse_vectors_list.append(res)
         sparse_req = AnnSearchRequest(
-            data=sparse_vectors,
+            data=sparse_vectors_list,
             anns_field="sparse_vector",
             param={"metric_type": "IP"},
             limit=limit,
@@ -122,17 +127,17 @@ class VectorEntity:
             reqs=[dense_req, sparse_req],
             ranker=ranker,
             limit=limit,
-            output_fields=["entity_name"],
+            output_fields=["product_name"],
         )
 
-        items: list[VectorEntitySearchSchema] = []
-        for entities in result:
-            for entity in entities:
+        items: list[VectorProductSearchSchema] = []
+        for products in result:
+            for product in products:
                 items.append(
                     {
-                        "id": entity["id"],
-                        "distance": entity["distance"],
-                        "entity_name": entity["entity"]["entity_name"],
+                        "id": product["id"],
+                        "distance": product["distance"],
+                        "product_name": product["entity"]["product_name"],
                     }
                 )
 
@@ -174,9 +179,9 @@ class VectorChunk:
         schemas.add_field(
             field_name="file_url", datatype=DataType.VARCHAR, max_length=1000
         )
-        # 实体名称
+        # 产品名称
         schemas.add_field(
-            field_name="entity_name", datatype=DataType.VARCHAR, max_length=65535
+            field_name="product_name", datatype=DataType.VARCHAR, max_length=65535
         )
         # 文件内容
         schemas.add_field(
@@ -233,19 +238,18 @@ class VectorChunk:
 
     async def search_data(
         self,
-        entities_names: list[str],
+        products_names: list[str],
         dense_vectors: list[list[float]],
         sparse_vectors: list[dict[int, float]],
         limit: int = 5,
     ):
         # 要对稀疏向量做归一化
         normalize_sparse_vectors = []
-        # chunk.sparse_vector = await normalize_sparse_dict_async()
         for vector in sparse_vectors:
             res = await normalize_sparse_dict_async(vector)
             normalize_sparse_vectors.append(res)
 
-        expr = f"entity_name in {json.dumps(entities_names,ensure_ascii=False)}"
+        expr = f"product_name in {json.dumps(products_names,ensure_ascii=False)}"
 
         dense_vectors = AnnSearchRequest(
             data=dense_vectors,
@@ -270,25 +274,25 @@ class VectorChunk:
             output_fields=[
                 "title",
                 "file_name",
-                "entity_name",
+                "product_name",
                 "content",
                 "header_chunk_index",
                 "file_url",
             ],
         )
         list_items: list[VectorChunkSearchSchema] = []
-        for entities in results:
-            for entity in entities:
+        for products in results:
+            for product in products:
                 list_items.append(
                     VectorChunkSearchSchema(
-                        id=entity["id"],
-                        distance=entity["distance"],
-                        title=entity["entity"]["title"],
-                        file_name=entity["entity"]["file_name"],
-                        entity_name=entity["entity"]["entity_name"],
-                        content=entity["entity"]["content"],
-                        header_chunk_index=entity["entity"]["header_chunk_index"],
-                        file_url=entity["entity"]["file_url"],
+                        id=product["id"],
+                        distance=product["distance"],
+                        title=product["entity"]["title"],
+                        file_name=product["entity"]["file_name"],
+                        product_name=product["entity"]["product_name"],
+                        content=product["entity"]["content"],
+                        header_chunk_index=product["entity"]["header_chunk_index"],
+                        file_url=product["entity"]["file_url"],
                     )
                 )
         return list_items

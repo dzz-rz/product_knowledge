@@ -13,20 +13,20 @@ from langgraph.runtime import Runtime
 async def vector_retrieve(
     state: QueryGraphStateSchema, runtime: Runtime[QueryGraphContextSchema]
 ):
-    """向量检索：根据用户的问题，以及从实体识别中提取出来的相关实体，从向量数据库中检索出chunk块"""
+    """向量检索：根据用户的问题，以及从产品识别中提取出来的相关产品，从向量数据库中检索出chunk块"""
     writer = get_stream_writer()
     writer(QueryWriterSchema(node="vector_retrieve", status="running"))
     context = runtime.context
     query = state.rewritten_query
-    entities_names = [entity["entity_name"] for entity in state.entities]
-    # log.info(f"名称:{entities_names}")
+    products_names = [product["product_name"] for product in state.products]
+    # log.info(f"名称:{products_names}")
     try:
         # 1.问题向量化
         vectors = await get_hybrid_embeddings_batch([query])
         dense_vectors = vectors[0].get("dense")
         sparse_vectors = vectors[0].get("sparse")
         chunks = await context.milvus_chunk_repo.search_data(
-            entities_names=entities_names,
+            products_names=products_names,
             dense_vectors=[dense_vectors],
             sparse_vectors=[sparse_vectors],
         )

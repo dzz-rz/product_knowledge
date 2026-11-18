@@ -5,7 +5,7 @@ from langgraph.graph import add_messages
 from pydantic import BaseModel, ConfigDict
 from langchain_core.messages import BaseMessage
 
-# from extractors.entity_extractor import VectorEntity
+# from extractors.product_extractor import VectorProduct
 
 
 class IngestMdChunkSchema(BaseModel):
@@ -16,17 +16,17 @@ class IngestMdChunkSchema(BaseModel):
     file_name: str
     content: str
     header_chunk_index: int
-    entity_name: str | None = None
+    product_name: str | None = None
     dense_vector: list[float] | None = None
     sparse_vector: dict[int, float] | None = None
 
 
-class VectorEntityInsertSchema(BaseModel):
-    """插入实体表的结构"""
+class VectorProductInsertSchema(BaseModel):
+    """插入产品表的结构"""
 
     file_url: str
     file_name: str
-    entity_name: str
+    product_name: str
     dense_vector: list[float] | None = None
     sparse_vector: dict[int, float] | None = None
     # {
@@ -35,12 +35,12 @@ class VectorEntityInsertSchema(BaseModel):
     # }
 
 
-class VectorEntitySearchSchema(BaseModel):
-    """实体向量查询后返回的格式"""
+class VectorProductSearchSchema(BaseModel):
+    """产品向量查询后返回的格式"""
 
     id: int
     distance: float
-    entity_name: str
+    product_name: str
 
 
 class IngestGraphStateSchema(BaseModel):
@@ -52,7 +52,7 @@ class IngestGraphStateSchema(BaseModel):
     md_dir:md要放到哪个文件夹下
     pdf_to_md_path:pdf变为md后存放的路径
     md_content:处理md图片后新的md内容
-    entity_name:chunk进行实体识别后返回的实体名称
+    product_name:chunk进行产品识别后返回的产品名称
     """
 
     file_url: str
@@ -61,7 +61,7 @@ class IngestGraphStateSchema(BaseModel):
     pdf_to_md_path: Path | None = None
     md_content: str | None = None
     md_chunks: list[IngestMdChunkSchema] | None = None
-    entity_name: str | None = None
+    product_name: str | None = None
     should_continue: bool = True
     error: str | None = None
 
@@ -69,7 +69,7 @@ class IngestGraphStateSchema(BaseModel):
 class IngestGraphContextSchema(BaseModel):
     """保存一些不会经常变化的对象"""
 
-    milvus_entity_repo: Any
+    milvus_product_repo: Any
     milvus_chunk_repo: Any
     # 允许非pydantic类型
     model_config = ConfigDict(arbitrary_types_allowed=True)

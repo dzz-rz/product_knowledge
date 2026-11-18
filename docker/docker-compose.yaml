@@ -104,6 +104,27 @@ services:
       retries: 5
       # 启动后等待 10 秒才开始健康检查
       start_period: 10s
+
+  neo4j: # 定义一个名为 neo4j 的服务
+    image: neo4j:5-community # 镜像，建议固定主版本号，避免 latest 漂移
+    container_name: neo4j # 容器名称，方便管理
+    ports: # 端口映射配置区
+      - "7474:7474" # 宿主机 7474 映射到容器 7474（供浏览器访问 Neo4j Browser 管理界面）
+      - "7687:7687" # 宿主机 7687 映射到容器 7687（供 Python 等应用程序通过 Bolt 协议连接）
+    environment: # 环境变量配置区
+      NEO4J_AUTH: "neo4j/neo4j123" # 设置初始用户名/密码，格式为“用户名/密码”，密码至少 8 位
+    volumes: # 数据卷配置区，用于持久化数据
+      # 图数据库的数据、日志、插件等建议分别挂载，方便查看和管理
+      - ./neo4j-data:/data # 数据目录，存图数据，删了数据就没了
+      - ./neo4j-logs:/logs # 日志目录，排查问题用
+      - ./neo4j-plugins:/plugins # 插件目录，后续装 APOC 等插件放这里
+    healthcheck: # 健康检查配置区
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p neo4j123 'RETURN 1' || exit 1"] # 用 cypher-shell 执行一个最简单的查询，验证数据库真的可用（比单纯检查端口更可靠）[citation:3][citation:10]
+      interval: 10s # 每 10 秒检查一次
+      timeout: 10s # 单次检查 10 秒没响应算失败（Neo4j 启动较慢，超时给宽一点）
+      retries: 10 # 连续失败 10 次才标记 unhealthy
+      start_period: 30s # 启动后前 30 秒内的失败不计入重试次数，给数据库初始化留时间
 volumes:
   milvus_data:    # 声明 milvus_data 这个命名卷 
   postgres_data: 
+  neo4j-data:

@@ -19,7 +19,7 @@ async def hyde_retrieve(
     writer = get_stream_writer()
     writer(QueryWriterSchema(node="hyde_retrieve", status="running"))
     query = state.rewritten_query
-    entities = [entity["entity_name"] for entity in state.entities]
+    products = [product["product_name"] for product in state.products]
     context = runtime.context
     try:
         results = await ainvoke_llm_json("hyde_retrieve_prompt", {"query": query})
@@ -29,7 +29,7 @@ async def hyde_retrieve(
         dense_vector = vectors[0].get("dense", "")
         sparse_vector = vectors[0].get("sparse", "")
         hyde_chunks = await context.milvus_chunk_repo.search_data(
-            entities_names=entities,
+            products_names=products,
             dense_vectors=[dense_vector],
             sparse_vectors=[sparse_vector],
         )

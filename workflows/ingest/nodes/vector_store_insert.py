@@ -40,7 +40,7 @@ async def vector_store_insert(
                     file_name=chunks.file_name,
                     content=chunks.content,
                     header_chunk_index=chunks.header_chunk_index,
-                    entity_name=state.entity_name,
+                    product_name=state.product_name,
                     dense_vector=dense_vector,
                     sparse_vector=sparse_vector,
                     file_url=state.file_url,

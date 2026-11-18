@@ -13,7 +13,7 @@ class VectorChunkSearchSchema(BaseModel):
     title: str
     file_url: str
     file_name: str
-    entity_name: str
+    product_name: str
     content: str
     header_chunk_index: int
 
@@ -36,7 +36,7 @@ class QueryRerankChunksSchema(BaseModel):
     title: str | None = None
     file_url: str | None = None
     file_name: str | None = None
-    entity_name: str | None = None
+    product_name: str | None = None
     content: str | None = None
     header_chunk_index: int | None = None
     rerank_score: Optional[float] = None  # 重排序后的分数
@@ -44,8 +44,8 @@ class QueryRerankChunksSchema(BaseModel):
 
 class QueryGraphStateSchema(BaseModel):
     """
-    rewritten_query:实体识别后返回的正规化的问题
-    entities:实体识别后的返回的实体
+    rewritten_query:产品识别后返回的正规化的问题
+    products:产品识别后返回的产品
     vectors_chunks:向量检索后返回的满足条件的chunks块
     hyde_chunks:hyde检索后返回的满足条件的chunks块
     web_search_results:网络搜索返回的结果
@@ -56,7 +56,7 @@ class QueryGraphStateSchema(BaseModel):
     messages: Annotated[list[BaseMessage], add_messages]
     query: str
     rewritten_query: str | None = None
-    entities: list[dict[str, Any]] | None = None
+    products: list[dict[str, Any]] | None = None
     vectors_chunks: list[VectorChunkSearchSchema] | None = None
     hyde_chunks: list[VectorChunkSearchSchema] | None = None
     web_search_results: list[WebSearchChunkSchema] | None = None
@@ -74,7 +74,7 @@ class QueryWriterSchema(BaseModel):
 
 class QueryGraphContextSchema(BaseModel):
     milvus_chunk_repo: Any
-    milvus_entity_repo: Any
+    milvus_product_repo: Any
 
 
 class QuerySourceInfo(BaseModel):

@@ -16,7 +16,7 @@ async def result_fusion(state: QueryGraphStateSchema):
     writer = get_stream_writer()
     writer(step_event(QueryWriterSchema(node="result_fusion", status="running")))
 
-    entities = [entity["entity_name"] for entity in state.entities]
+    products = [product["product_name"] for product in state.products]
     messages = [
         {"role": message.type, "content": message.content} for message in state.messages
     ]
@@ -39,7 +39,7 @@ async def result_fusion(state: QueryGraphStateSchema):
         {
             "chunks": chunks,
             "messages": messages,
-            "product_names": entities,
+            "product_names": products,
             "query": state.rewritten_query,
         },
     ):
