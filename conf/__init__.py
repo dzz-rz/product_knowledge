@@ -77,6 +77,15 @@ class WebConfig(BaseModel):
     ensure_web_btn: bool
 
 
+class Neo4jConfig(BaseModel):
+    host: str
+    port: int
+    user: str
+    password: str
+    database: str
+    model_config = ConfigDict(from_attributes=True)
+
+
 class RAGConfig(BaseModel):
     bailian: BianlianConfig
     llm: LLMConfig
@@ -87,6 +96,7 @@ class RAGConfig(BaseModel):
     milvus: MilvusConfig
     postgre: PostgreConfig
     web: WebConfig
+    neo4j: Neo4jConfig
     model_config = ConfigDict(from_attributes=True)
 
 

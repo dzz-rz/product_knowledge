@@ -2,8 +2,7 @@ from pathlib import Path
 
 from langgraph.graph import END, StateGraph
 
-from clients import milvus_client
-from clients.milvus_client import MilvusManager
+from clients.milvus_client import milvus_client
 from extractors.product_extractor import VectorProduct, VectorChunk
 from schemas.ingest import IngestGraphContextSchema, IngestGraphStateSchema
 

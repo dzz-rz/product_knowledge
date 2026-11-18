@@ -5,16 +5,15 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
-from clients import milvus_client
+from clients.milvus_client import milvus_client
 from utils.log import log
-from clients.milvus_client import MilvusManager
+
 from extractors.product_extractor import VectorChunk, VectorProduct
 from schemas.query import (
     QueryGraphContextSchema,
     QueryGraphStateSchema,
-    QueryWriterSchema,
 )
-from workflows.query.graph import get_graph, graph_builder
+from workflows.query.graph import get_graph
 
 router = APIRouter(prefix="/query")
 
@@ -24,7 +23,7 @@ class QueryData(BaseModel):
     thread_id: str | None = Field(None, description="会话ID，不传就创建新的")
 
 
-async def _streaming_event(query: str, thread_id: str, milvus_client):
+async def _streaming_event(query: str, thread_id: str):
 
     graph = await get_graph()
     state = QueryGraphStateSchema(query=query, messages=[HumanMessage(content=query)])

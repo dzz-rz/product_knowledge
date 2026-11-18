@@ -5,22 +5,19 @@ import tempfile
 import uuid
 
 from fastapi.responses import StreamingResponse
-from clients import milvus_client
-from clients.milvus_client import MilvusManager
+from clients.milvus_client import milvus_client
 from extractors.product_extractor import VectorChunk, VectorProduct
 from schemas.ingest import (
     IngestGraphContextSchema,
     IngestGraphStateSchema,
     IngestWriterSchema,
 )
-from schemas.query import QueryWriterSchema
 from utils.log import log
 import aiofiles
 from fastapi import APIRouter, File, UploadFile
 
 from clients.minio_client import PureHTTPMinioClient
 from workflows.ingest.graph import builder
-from workflows.query.stream_events import step_event
 
 router = APIRouter(prefix="/ingest")
 

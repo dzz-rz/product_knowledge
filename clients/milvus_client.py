@@ -5,7 +5,11 @@ from typing import Dict, Any
 
 
 class MilvusManager:
-    """Milvus 客户端与业务类的统一管理器"""
+    """Milvus 客户端与业务类的统一管理器
+
+    client 是连接对象的持久化存放点，否则，建好的连接无处安放，无法复用，无法关闭
+    （所有操作都复用同一个client对象，所以必须找一个地方存起来，反复取用）
+    """
 
     def __init__(self):
         # 默认兜底配置

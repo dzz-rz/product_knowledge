@@ -12,8 +12,8 @@ docker/milvus
 docker/neo4j-data
 docker/neo4j-logs
 docker/neo4j-plugins
-
-
+app_config.yaml
+.env
 *log
 eval/*json
 /logs
