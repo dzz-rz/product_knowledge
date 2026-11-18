@@ -364,6 +364,7 @@ class VectorEntity:
         )
 
     async def delete_entities_by_product(self, product_name: str):
+        """删除product_name下的所有实体"""
         await self.client.delete(
             self.collection_name, filter=f'prodcut_name == "{product_name}"'
         )

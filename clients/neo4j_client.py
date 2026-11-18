@@ -21,9 +21,11 @@ class Neo4jClient:
         """启动时初始化，创建Driver 并做一次连通性校验"""
         if self.driver is not None:
             return
-        uri = self.config.get("uri")
-        user = self.config.get("user")
-        password = self.config.get("password")
+        uri = self.config.get(
+            "uri", f"bolt://${app_config.neo4j.host}:{app_config.neo4j.port}"
+        )
+        user = self.config.get("user", app_config.neo4j.user)
+        password = self.config.get("password", app_config.neo4j.password)
 
         log.info(f"正在连接neo4j:{uri}")
 

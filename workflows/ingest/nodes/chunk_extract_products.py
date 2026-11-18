@@ -20,7 +20,8 @@ async def chunk_extract_products(
     # 1.先去写一个把传入的内容进行向量化的方法
     context = runtime.context
     # 产品识别,就是简单的给这个文章进行归总一下,然后向量化
-    top_chunks = state.md_chunks[:5]
+    if state.md_chunks:
+        top_chunks = state.md_chunks[:5]
     chunks_content = "\n\n".join(
         f"{chunk.title}\n{chunk.content}" for chunk in top_chunks
     )
