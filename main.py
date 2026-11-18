@@ -3,7 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from apis import router
-from clients import milvus_client, postgre_client
+from clients.postgre_client import postgre_client
+from clients.milvus_client import milvus_client
 from extractors.entity_extractor import VectorChunk, VectorEntity
 
 

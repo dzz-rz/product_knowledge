@@ -46,3 +46,7 @@ postgre:
   user: postgres
   password: root
   database: rag_study
+
+
+web:
+  ensure_web_btn: False

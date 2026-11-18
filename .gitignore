@@ -9,7 +9,8 @@ md_down/
 docker/minio-data
 docker/volumes
 docker/milvus
-
+*log
+eval/*json
 /logs
 *.pdf
 *.md

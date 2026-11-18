@@ -1,4 +1,5 @@
 import asyncio
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -6,6 +7,7 @@ from typing import Optional
 
 import httpx
 from conf import app_config
+from utils.table_nature_language import MarkdownTableRewriter
 
 
 class AsyncMinerUParser:
@@ -158,6 +160,19 @@ class AsyncMinerUParser:
 
         raise TimeoutError(f"轮询超时（{timeout}s），batch_id: {batch_id}")
 
+    async def _table_to_natural_language(self, md_path: Path) -> None:
+        """
+        把 Markdown 中的所有表格转写为自然语言并原地替换。
+
+        Args:
+            md_path: 已落地的 Markdown 文件路径。
+        """
+        rewriter = MarkdownTableRewriter(
+            max_concurrency=4,
+            description_key="description",
+        )
+        await rewriter.rewrite_file(md_path)
+
     # ------------------------------------------------------------------
     # 4. 下载并解压 Zip
     # ------------------------------------------------------------------
@@ -202,6 +217,7 @@ class AsyncMinerUParser:
         md_path = await asyncio.to_thread(
             self._extract_and_move, tmp_zip, output_dir, stem
         )
+        await self._table_to_natural_language(md_path)
         return md_path
 
     def _extract_and_move(self, tmp_zip: Path, output_dir: Path, stem: str) -> Path:

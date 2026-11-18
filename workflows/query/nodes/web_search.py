@@ -15,6 +15,10 @@ async def web_search(state: QueryGraphStateSchema):
 
     writer = get_stream_writer()
     writer(QueryWriterSchema(node="web_search", status="running"))
+
+    if not app_config.web.ensure_web_btn:
+        writer(QueryWriterSchema(node="web_search", status="success"))
+        return {"should_continue": True, "web_search_results": []}
     query = state.rewritten_query
     client = MultiServerMCPClient(
         {

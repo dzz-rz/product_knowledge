@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from omegaconf import OmegaConf
 
 
@@ -8,6 +8,7 @@ class AgentConfig(BaseModel):
     base_url: str
     api_key: str
     model: str
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LLMConfig(AgentConfig):
@@ -21,11 +22,13 @@ class VLMConfig(AgentConfig):
 class BianlianConfig(BaseModel):
     base_url: str
     api_key: str
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MineruConfig(BaseModel):
     base_url: str
     token: str
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MinioConfig(BaseModel):
@@ -34,6 +37,7 @@ class MinioConfig(BaseModel):
     secret_key: str
     bucket_name: str
     secure: bool  # False走http
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FileConfig(BaseModel):
@@ -41,12 +45,14 @@ class FileConfig(BaseModel):
     filepath: str  # 3.2 日志文件的具体保存路径
     max_bytes: int  # 10MB 大小，超过就切分
     backup_count: int  # 保留 5 个历史文件（rag.log.1, rag.log.2...）
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LogConfig(BaseModel):
     name: str
     level: str
     file: FileConfig
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MilvusConfig(BaseModel):
@@ -55,6 +61,7 @@ class MilvusConfig(BaseModel):
     port: int
     user: str
     password: str
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PostgreConfig(BaseModel):
@@ -63,6 +70,11 @@ class PostgreConfig(BaseModel):
     user: str
     password: str
     database: str
+    model_config = ConfigDict(from_attributes=True)
+
+
+class WebConfig(BaseModel):
+    ensure_web_btn: bool
 
 
 class RAGConfig(BaseModel):
@@ -74,6 +86,8 @@ class RAGConfig(BaseModel):
     log: LogConfig
     milvus: MilvusConfig
     postgre: PostgreConfig
+    web: WebConfig
+    model_config = ConfigDict(from_attributes=True)
 
 
 config_path = Path(__file__).parent / "app_config.yaml"

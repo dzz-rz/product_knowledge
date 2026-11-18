@@ -1,8 +1,7 @@
 from langgraph.graph import END, StateGraph
 
-from clients import postgre_client
-from clients import milvus_client
-from clients.milvus_client import MilvusManager
+from clients.postgre_client import postgre_client
+from clients.milvus_client import milvus_client
 from extractors.entity_extractor import VectorChunk, VectorEntity
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from schemas.query import QueryGraphStateSchema, QueryGraphContextSchema
@@ -67,10 +66,10 @@ def graph_builder():
 
 
 async def get_graph():
-    graph_builder = graph_builder()
+    builder = graph_builder()
     checkpointer = AsyncPostgresSaver(conn=postgre_client.pool)
     await checkpointer.setup()
-    graph = graph_builder.compile(checkpointer=checkpointer)
+    graph = builder.compile(checkpointer=checkpointer)
     return graph
 
 

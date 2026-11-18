@@ -238,7 +238,13 @@ class VectorChunk:
         sparse_vectors: list[dict[int, float]],
         limit: int = 5,
     ):
-        #
+        # 要对稀疏向量做归一化
+        normalize_sparse_vectors = []
+        # chunk.sparse_vector = await normalize_sparse_dict_async()
+        for vector in sparse_vectors:
+            res = await normalize_sparse_dict_async(vector)
+            normalize_sparse_vectors.append(res)
+
         expr = f"entity_name in {json.dumps(entities_names,ensure_ascii=False)}"
 
         dense_vectors = AnnSearchRequest(
@@ -249,7 +255,7 @@ class VectorChunk:
             limit=limit,
         )
         sparse_vectors = AnnSearchRequest(
-            data=sparse_vectors,
+            data=normalize_sparse_vectors,
             anns_field="sparse_vector",
             limit=limit,
             expr=expr,

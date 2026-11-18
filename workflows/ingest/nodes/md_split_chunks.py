@@ -32,7 +32,9 @@ async def md_split_chunks(state: IngestGraphStateSchema):
         header_chunks = header_spliter.split_text(md_content)
 
         # 再给内容进行切分，用markdown_chunker库进行 uv add markdown_chunker
-        strategy = MarkdownChunkingStrategy()
+        strategy = MarkdownChunkingStrategy(
+            min_chunk_len=100, soft_max_len=300, hard_max_len=500
+        )
         md_chunks = []
         # global_index = 0
         for header_chunk in header_chunks:
