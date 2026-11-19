@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "aiofiles>=25.1.0",
     "asgiref>=3.11.1", # 整个项目是异步是，有一些只有同步方法，这个可以将同步变为异步
+    "beautifulsoup4>=4.15.0",
     "dashscope>=1.25.17", # 阿里云嵌入模型必须借助这个
     "datasets>=5.2.0",
     "fastapi[standard]>=0.136.1",

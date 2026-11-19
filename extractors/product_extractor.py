@@ -339,11 +339,11 @@ class VectorEntity:
             field_name="chunk_id", datatype=DataType.INT64, max_length=65535
         )
         schemas.add_field(
-            field_name="entity_name", datatype=DataType.VARCHAR, max_lenght=65535
+            field_name="entity_name", datatype=DataType.VARCHAR, max_length=65535
         )
         # 这个实体所在的产品名称
         schemas.add_field(
-            field_name="product_name", datatype=DataType.VARCHAR, max_lenght=65535
+            field_name="product_name", datatype=DataType.VARCHAR, max_length=65535
         )
 
         index_params = self.client.prepare_index_params()

@@ -10,7 +10,7 @@ class Neo4jClient:
     # 1.uv add neo4j
     def __init__(self):
         self.config = {
-            "uri": f"bolt://${app_config.neo4j.host}:{app_config.neo4j.port}",
+            "uri": f"bolt://{app_config.neo4j.host}:{app_config.neo4j.port}",
             "user": app_config.neo4j.user,
             "password": app_config.neo4j.password,
             "database": app_config.neo4j.database,
