@@ -111,15 +111,25 @@ async def md_process_images(state: IngestGraphStateSchema):
             ]
             results = await vlm_client.ainvoke(messages)
             description = results.content
-            description = description.replace("\n", "").strip()
+            if isinstance(description, str):
+                description = description.replace("\n", "").strip()
+            elif isinstance(description, list):
+                text_parts = []
+                for item in description:
+                    if isinstance(item, str):
+                        text_parts.append(item)
+                    elif isinstance(item, dict) and "text" in item:
+                        text_parts.append(item["text"])
+                    # 如果需要处理其他类型，可以继续加分支
+                description = "".join(text_parts).replace("\n", "").strip()
+            else:
+                # 兜底：强制转成字符串
+                description = str(description).replace("\n", "").strip()
             access_url = await minio_client.upload_file(img_path)
             new_text = f"![{description}]({access_url})"
             # 回填
             md_content = re.sub(pattern, new_text, md_content, count=1)
 
-        # new_path_dir = state.md_dir / "new_md.md"
-        # async with aiofiles.open(new_path_dir, mode="w", encoding="utf-8") as f:
-        #     await f.write(md_content)
         writer(IngestWriterSchema(node="md_process_images", status="success"))
         return {"md_content": md_content}
     except Exception as e:

@@ -20,10 +20,11 @@ async def vector_store_insert(
     # 把chunk内容进行向量化
 
     # 1.封装一个类进行创建chunk向量集合表
+    assert state.md_chunks is not None, "state.md_chunks is None"
     md_chunks = state.md_chunks
     context = runtime.context
 
-    contents: list[IngestMdChunkSchema] = [chunk.content for chunk in md_chunks]
+    contents: list[str] = [chunk.content for chunk in md_chunks]
     try:
         resp = await get_hybrid_embeddings_batch(contents)
 

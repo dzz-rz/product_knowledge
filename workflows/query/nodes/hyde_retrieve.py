@@ -18,7 +18,9 @@ async def hyde_retrieve(
     """hyde检索：先让大模型生成一段假设性的答案，然后把这个放到向量中检索"""
     writer = get_stream_writer()
     writer(QueryWriterSchema(node="hyde_retrieve", status="running"))
+
     query = state.rewritten_query
+    assert state.products is not None, "state.products is None"
     products = [product["product_name"] for product in state.products]
     context = runtime.context
     try:

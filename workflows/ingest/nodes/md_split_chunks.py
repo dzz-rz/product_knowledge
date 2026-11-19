@@ -17,6 +17,7 @@ async def md_split_chunks(state: IngestGraphStateSchema):
     """md切块"""
     writer = get_stream_writer()
     writer(IngestWriterSchema(node="md_split_chunks", status="running"))
+    assert state.md_content is not None, "state.md_chunks is None"
     md_content = state.md_content
     # 1.根据标题切块
     header_split_on = [
@@ -58,10 +59,12 @@ async def md_split_chunks(state: IngestGraphStateSchema):
             chunks = strategy.chunk_markdown(new_content)
             for index, chunk in enumerate(chunks):
                 # 标题，内容，文件名称，序号
+                file = state.pdf_to_md_path
+                assert file is not None, "pdf_to_md_path 不能为空"
                 md_chunk = IngestMdChunkSchema(
                     title=title,
                     chunk_id=uuid4().hex,
-                    file_name=state.pdf_to_md_path.name,
+                    file_name=file.name,
                     content=chunk,
                     file_url=state.file_url,
                     header_chunk_index=index,

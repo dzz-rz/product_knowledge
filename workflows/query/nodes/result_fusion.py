@@ -1,4 +1,4 @@
-from agents.chain import ainvoke_llm_str, astream_llm
+from agents.chain import astream_llm
 from schemas.query import QueryGraphStateSchema, QuerySourceInfo, QueryWriterSchema
 from langgraph.config import get_stream_writer
 
@@ -16,11 +16,13 @@ async def result_fusion(state: QueryGraphStateSchema):
     writer = get_stream_writer()
     writer(step_event(QueryWriterSchema(node="result_fusion", status="running")))
 
+    assert state.products is not None, "state.products is None"
     products = [product["product_name"] for product in state.products]
     messages = [
         {"role": message.type, "content": message.content} for message in state.messages
     ]
     # 把pydantic模型转为字典
+    assert state.rerank_chunks is not None
     chunks = [chunk.model_dump() for chunk in state.rerank_chunks]
 
     sources: list[QuerySourceInfo] = [

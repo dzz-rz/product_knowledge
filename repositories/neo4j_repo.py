@@ -14,3 +14,5 @@ class Neo4jRepositories:
         delete_all_cypher = "MATCH (n) DETACH DELETE n"
         async with self.driver.session() as session:
             await session.run(delete_all_cypher)
+
+    # async def add_entities_relation(self,entities:list[])

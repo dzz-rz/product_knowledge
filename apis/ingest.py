@@ -6,7 +6,7 @@ import uuid
 
 from fastapi.responses import StreamingResponse
 from clients.milvus_client import milvus_client
-from extractors.product_extractor import VectorChunk, VectorProduct
+from extractors.product_extractor import VectorChunk, VectorEntity, VectorProduct
 from schemas.ingest import (
     IngestGraphContextSchema,
     IngestGraphStateSchema,
@@ -35,6 +35,7 @@ async def _streaming_event(
         context = IngestGraphContextSchema(
             milvus_chunk_repo=VectorChunk(client=milvus_client.client),
             milvus_product_repo=VectorProduct(client=milvus_client.client),
+            milvus_entity_repo=VectorEntity(client=milvus_client.client),
         )
         state = IngestGraphStateSchema(
             file_path=file_path,

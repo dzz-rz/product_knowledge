@@ -135,11 +135,11 @@ class VectorProduct:
         for products in result:
             for product in products:
                 items.append(
-                    {
-                        "id": product["id"],
-                        "distance": product["distance"],
-                        "product_name": product["entity"]["product_name"],
-                    }
+                    VectorProductSearchSchema(
+                        id=product["id"],
+                        distance=product["distance"],
+                        product_name=product.get("entity", {}).get("product_name", ""),
+                    )
                 )
 
         return items
@@ -233,6 +233,8 @@ class VectorChunk:
 
         # 稀疏向量归一化
         for chunk in chunks:
+
+            assert chunk.sparse_vector is not None
             chunk.sparse_vector = await normalize_sparse_dict_async(chunk.sparse_vector)
 
         data_dicts = [chunk.model_dump() for chunk in chunks]
@@ -257,14 +259,14 @@ class VectorChunk:
 
         expr = f"product_name in {json.dumps(products_names,ensure_ascii=False)}"
 
-        dense_vectors = AnnSearchRequest(
+        dense_req = AnnSearchRequest(
             data=dense_vectors,
             anns_field="dense_vector",
             param={"metric_type": "COSINE"},
             expr=expr,
             limit=limit,
         )
-        sparse_vectors = AnnSearchRequest(
+        sparse_req = AnnSearchRequest(
             data=normalize_sparse_vectors,
             anns_field="sparse_vector",
             limit=limit,
@@ -274,7 +276,7 @@ class VectorChunk:
         ranker = WeightedRanker(0.5, 0.5, norm_score=True)
         results = await self.client.hybrid_search(
             self.collection_name,
-            reqs=[dense_vectors, sparse_vectors],
+            reqs=[dense_req, sparse_req],
             ranker=ranker,
             limit=limit,
             output_fields=[
@@ -376,6 +378,7 @@ class VectorEntity:
         """
         # 对每个实体的稀疏向量进行归一化
         for entity in entities:
+            assert entity.sparse_vector is not None, "entity.sparse_vector is None"
             entity.sparse_vector = await normalize_sparse_dict_async(
                 entity.sparse_vector
             )
@@ -422,7 +425,7 @@ class VectorEntity:
         # norm_score=True 把各路检索结果加权合并前， 先对每一路的原始分数做归一化
         ranker = WeightedRanker(0, 4, 0.6, norm_score=True)
 
-        results = self.client.hybrid_search(
+        results = await self.client.hybrid_search(
             self.collection_name,
             reqs=[dense_req, sparse_req],
             ranker=ranker,

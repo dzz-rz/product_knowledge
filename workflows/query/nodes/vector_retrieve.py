@@ -17,9 +17,10 @@ async def vector_retrieve(
     writer = get_stream_writer()
     writer(QueryWriterSchema(node="vector_retrieve", status="running"))
     context = runtime.context
+    assert state.rewritten_query is not None, "state.rewritten_query is None"
     query = state.rewritten_query
-    products_names = [product["product_name"] for product in state.products]
-    # log.info(f"名称:{products_names}")
+    assert state.products is not None, "state.products is None"
+    products_names = [product.get("product_name", "") for product in state.products]
     try:
         # 1.问题向量化
         vectors = await get_hybrid_embeddings_batch([query])

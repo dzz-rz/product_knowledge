@@ -13,8 +13,12 @@ async def rrf_rank(state: QueryGraphStateSchema):
     """
     writer = get_stream_writer()
     writer(QueryWriterSchema(node="rrf_rank", status="running"))
-
-    all_chunks = state.vectors_chunks + state.hyde_chunks
+    if state.vectors_chunks is not None and state.hyde_chunks is not None:
+        all_chunks = state.vectors_chunks + state.hyde_chunks
+    elif state.vectors_chunks is not None:
+        all_chunks = state.vectors_chunks
+    elif state.hyde_chunks is not None:
+        all_chunks = state.hyde_chunks
     # 用字典按ID去重
     k = 60
     weights = (1.0, 1.0)

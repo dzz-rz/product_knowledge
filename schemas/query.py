@@ -26,6 +26,7 @@ class WebSearchChunkSchema(BaseModel):
     id: int
     snippet: str
     url: str
+    title: str
 
 
 class QueryRerankChunksSchema(BaseModel):

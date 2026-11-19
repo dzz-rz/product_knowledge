@@ -35,8 +35,7 @@ async def product_extract(
         product_items = await context.milvus_product_repo.search_product(
             dense_vectors=[dense_vector], sparse_vectors=[sparse_vector]
         )
-        # for item in product_items:
-        log.info(normalized_query)
+
         writer(QueryWriterSchema(node="product_extract", status="success"))
         return {
             "should_continue": True,
