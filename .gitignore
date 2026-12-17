@@ -1,25 +1,15 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
-md_down/
-docker/minio-data
-docker/volumes
-docker/milvus
-docker/neo4j-data
-docker/neo4j-logs
-docker/neo4j-plugins
+# 本地运行数据与个人笔记，不入库
+docs/
+logs/
+.workbuddy/
 
-.env
-*log
-eval/*json
-/logs
-*.pdf
-*.md
-# 提示词属于源码，不能被 *.md 规则忽略
-!agents/prompts/*.md
-# Virtual environments
-.venv
+# Python 虚拟环境与缓存（各子目录通用）
+**/.venv/
+**/__pycache__/
+*.py[cod]
+
+# 编辑器 / 系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

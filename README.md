@@ -1,10 +1,12 @@
 # Product Knowledge RAG
 
-**产品知识库智能问答后端 · FastAPI + LangGraph + Milvus + Neo4j + PostgreSQL + MinIO**
+**产品知识库智能问答系统 · 前后端单仓库**
+
+后端：FastAPI + LangGraph + Milvus + Neo4j + PostgreSQL + MinIO；前端：FastAPI StaticFiles + 原生 HTML / CSS / JavaScript。
 
 面向产品手册 / 说明书（PDF）的 RAG + GraphRAG 问答服务：从 PDF 入库、多模态内容清洗、混合向量检索，到知识图谱增强检索与流式回答，形成完整闭环。
 
-> 本仓库仅包含后端服务；所有密钥通过环境变量注入，仓库中不包含真实 Key。
+> 本仓库包含 `backend/` 后端服务与 `frontend/` 静态演示页；所有密钥通过环境变量注入，仓库中不包含真实 Key。
 
 ---
 
@@ -33,6 +35,9 @@
 
 8. **可量化评估**
    内置 RAGAS 离线评估脚本，覆盖上下文相关性、上下文召回率、上下文精确度、忠实度、答案相关性 5 项指标，输出逐条明细与汇总 JSON。
+
+9. **可视化前端**
+   上传页按解析节点实时展示进度（SSE `step` 事件），问答页以双气泡布局流式拼接答案并展示引用来源；FastAPI 直接挂载 `static/`，无需 Node 构建链。
 
 ---
 
@@ -71,6 +76,9 @@ flowchart LR
     G -.-> R2
     G -.-> R3
     H -.-> R3
+
+    UI[前端页面 :8001] -->|上传 PDF| A
+    UI -->|提问| Q
 ```
 
 ---
@@ -125,6 +133,7 @@ HNSW 参数：`M=16`、`efConstruction=200`；稀疏索引 `drop_ratio_build=0.2
 | 层次 | 技术 |
 |---|---|
 | API 服务 | Python 3.12、FastAPI、SSE 流式响应 |
+| 前端 | FastAPI StaticFiles、原生 HTML / CSS / JavaScript、SSE |
 | Agent 编排 | LangGraph、LangChain |
 | 大模型 / 多模态 | 通义千问：`qwen3.8-max`、`qwen-vl-ocr`、`qwen3.7-text-embedding`、`qwen3-rerank`（DashScope / 百炼） |
 | 向量数据库 | Milvus 2.6（HNSW + 稀疏倒排索引 + WeightedRanker） |
@@ -169,27 +178,43 @@ data: [{"title":"万用表说明书.pdf","url":"http://127.0.0.1:8000/files/..."
 
 ---
 
+## 前端
+
+- **上传页**：选择 / 拖拽 PDF 后自动上传，按 8 个解析节点实时显示进度，全部完成后提示成功。
+- **问答页**：AI 与用户双气泡布局，通过 SSE 逐字拼接答案，并展示引用来源。
+- **导航**：底部固定「上传 / 问答」两个入口；FastAPI 挂载 `static/`，默认端口 8001，无需构建步骤。
+- 后端地址位于 `frontend/static/app.js` 的 `BACKEND_URL` 常量，可按部署地址修改。
+
+---
+
 ## 快速开始
 
 **前置条件**：Docker / Docker Compose、[uv](https://github.com/astral-sh/uv)、Python 3.12、DashScope API Key、MinerU Token。
 
 ```bash
 # 1. 启动依赖服务（Milvus + etcd + MinIO + PostgreSQL + Neo4j）
-cd docker
+cd backend/docker
 # compose 会读取同目录下的 docker/.env，至少配置：
 # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
 # NEO4JUSER / NEO4JPASSWORD
 docker compose up -d
 cd ..
 
-# 2. 配置应用
+# 2. 配置后端
 cp .env.example .env
 # 填写 DASHSCOPE_API_KEY、MINERU_TOKEN 及各数据库账号密码
 
-# 3. 安装依赖并启动
+# 3. 安装依赖并启动后端
 uv sync
 uv run fastapi dev main.py
+
+# 4. 新开终端，启动前端
+cd ../frontend
+uv sync
+uv run python main.py
 ```
+
+后端默认运行在 `http://127.0.0.1:8000`，前端默认运行在 `http://127.0.0.1:8001`。
 
 默认端口：
 
@@ -201,28 +226,33 @@ uv run fastapi dev main.py
 | PostgreSQL | 宿主机 5433（容器 5432） |
 | Neo4j Browser / Bolt | 7474 / 7687 |
 
-> 若使用 Compose 默认映射，请将 `conf/app_config.yaml` 中 `postgre.port` 调整为 5433。联网检索由 `web.ensure_web_btn` 开关控制，默认关闭；开启需百炼 MCP WebSearch 权限。
+> 若使用 Compose 默认映射，请将 `backend/conf/app_config.yaml` 中 `postgre.port` 调整为 5433。联网检索由 `web.ensure_web_btn` 开关控制，默认关闭；开启需百炼 MCP WebSearch 权限。
 
 ---
 
 ## 目录结构
 
 ```text
-backend/
-├── apis/                  # FastAPI 路由：ingest / query / files
-├── workflows/
-│   ├── ingest/            # LangGraph 入库图与节点
-│   └── query/             # LangGraph 检索图与节点
-├── agents/                # LLM / VLM 客户端、链式调用
-│   └── prompts/           # Markdown 提示词（运行时加载）
-├── clients/               # Milvus / Neo4j / PostgreSQL / MinIO / MinerU
-├── repositories/          # Neo4j Cypher 仓储
-├── extractors/            # Milvus 集合封装与混合检索
-├── schemas/               # 状态、上下文、实体关系与结果模型
-├── utils/                 # 嵌入、归一化、重排、表格转写、日志
-├── eval/                  # RAGAS 评估脚本与 QA 数据集
-├── docker/                # 依赖服务 Compose 编排
-└── main.py                # 应用入口
+product_knowledge/
+├── backend/
+│   ├── apis/              # FastAPI 路由：ingest / query / files
+│   ├── workflows/
+│   │   ├── ingest/        # LangGraph 入库图与节点
+│   │   └── query/         # LangGraph 检索图与节点
+│   ├── agents/            # LLM / VLM 客户端、链式调用
+│   │   └── prompts/       # Markdown 提示词（运行时加载）
+│   ├── clients/           # Milvus / Neo4j / PostgreSQL / MinIO / MinerU
+│   ├── repositories/      # Neo4j Cypher 仓储
+│   ├── extractors/        # Milvus 集合封装与混合检索
+│   ├── schemas/           # 状态、上下文、实体关系与结果模型
+│   ├── utils/             # 嵌入、归一化、重排、表格转写、日志
+│   ├── eval/              # RAGAS 评估脚本与 QA 数据集
+│   ├── docker/            # 依赖服务 Compose 编排
+│   └── main.py            # 后端入口
+├── frontend/
+│   ├── main.py            # 静态页服务（FastAPI StaticFiles）
+│   └── static/            # index.html / app.js / style.css
+└── README.md
 ```
 
 ---
@@ -230,6 +260,8 @@ backend/
 ## 评估
 
 ```bash
+cd backend
+
 # 默认评估 eval/dataset 下全部 CSV，结果写入 eval/ragas_eval_result.json
 uv run python -m eval.ragas_eval
 
@@ -252,6 +284,6 @@ uv run python -m eval.ragas_eval -i eval/dataset/万用表.csv -o eval/result.js
 
 ## 说明
 
-- 本仓库为后端服务，前端不在本仓库内。
-- 所有密钥、账号、密码均通过 `.env` 注入，`conf/app_config.yaml` 只引用 `${oc.env:...}`，不包含真实凭证。
+- 本仓库包含 `backend/` 后端与 `frontend/` 前端；前端是无构建步骤的静态演示页。
+- 所有密钥、账号、密码均通过 `.env` 注入，`backend/conf/app_config.yaml` 只引用 `${oc.env:...}`，不包含真实凭证。
 - 示例 PDF 与运行数据未纳入版本库。

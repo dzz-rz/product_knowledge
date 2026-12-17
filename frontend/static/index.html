@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>PDF 知识库助手</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <!-- ================= 上传页 ================= -->
+    <section id="view-upload" class="view view-upload active">
+      <div class="view-inner">
+        <header class="page-header">
+          <p class="eyebrow">STEP 1 · 建立知识库</p>
+          <h1>上传 PDF，开始解析</h1>
+          <p class="page-desc">系统会把文档转成 Markdown、切分文本块，并写入向量库与知识图谱。</p>
+        </header>
+
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="选择 PDF 文件">
+          <input id="file-input" type="file" accept=".pdf,application/pdf" hidden>
+          <div class="dropzone-icon" aria-hidden="true">⇧</div>
+          <p class="dropzone-title">点击选择 PDF</p>
+          <p class="dropzone-hint">也可以直接把文件拖到这里 · 仅支持 .pdf</p>
+        </div>
+
+        <div id="file-meta" class="file-meta hidden">
+          <span class="file-dot" aria-hidden="true"></span>
+          <span id="file-name" class="file-name"></span>
+          <span id="file-size" class="file-size"></span>
+        </div>
+
+        <section id="progress-panel" class="panel hidden" aria-live="polite">
+          <div class="panel-head">
+            <h2>解析进度</h2>
+            <span id="progress-count" class="progress-count">0 / 8</span>
+          </div>
+          <ul id="node-list" class="node-list"></ul>
+        </section>
+
+        <div id="upload-result" class="banner hidden" role="status"></div>
+      </div>
+    </section>
+
+    <!-- ================= 问答页 ================= -->
+    <section id="view-chat" class="view view-chat">
+      <header class="chat-header">
+        <h1>文档问答</h1>
+        <p>基于已上传的 PDF 内容，回答你的问题。</p>
+      </header>
+
+      <div id="messages" class="messages" aria-live="polite">
+        <div id="chat-empty" class="chat-empty">
+          <div class="chat-empty-icon" aria-hidden="true">✦</div>
+          <p>还没有提问</p>
+          <span>在下方输入你的问题，点击「发送」开始对话。</span>
+        </div>
+      </div>
+
+      <form id="composer" class="composer" autocomplete="off">
+        <textarea id="question-input" rows="1" placeholder="输入你的问题…" aria-label="问题输入框"></textarea>
+        <button type="submit" id="send-btn" class="send-btn">发送</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ================= 底部导航 ================= -->
+  <nav class="bottom-nav" aria-label="页面导航">
+    <button id="nav-upload" class="nav-btn active" data-view="upload" type="button">
+      <span class="nav-icon" aria-hidden="true">⇪</span>
+      <span>上传</span>
+    </button>
+    <button id="nav-chat" class="nav-btn" data-view="chat" type="button">
+      <span class="nav-icon" aria-hidden="true">✦</span>
+      <span>问答</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

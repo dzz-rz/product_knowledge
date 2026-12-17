@@ -1,0 +1,25 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+md_down/
+docker/minio-data
+docker/volumes
+docker/milvus
+docker/neo4j-data
+docker/neo4j-logs
+docker/neo4j-plugins
+
+.env
+*log
+eval/*json
+/logs
+*.pdf
+*.md
+# 提示词属于源码，不能被 *.md 规则忽略
+!agents/prompts/*.md
+# Virtual environments
+.venv
