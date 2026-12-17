@@ -2,8 +2,10 @@ from pathlib import Path
 
 from langgraph.graph import END, StateGraph
 
+from clients.neo4j_client import neo4j_client
 from clients.milvus_client import milvus_client
 from extractors.product_extractor import VectorEntity, VectorProduct, VectorChunk
+from repositories.neo4j_repo import Neo4jRepositories
 from schemas.ingest import (
     IngestGraphContextSchema,
     IngestGraphStateSchema,
@@ -85,13 +87,14 @@ async def main():
     md_dir = Path(__file__).parents[2] / "md_down"
 
     await milvus_client.startup()
-
+    await neo4j_client.startup()
     assert milvus_client.client is not None, "milvus_client.client is None"
-
+    assert neo4j_client.driver is not None, "neo4j_client.driver is None"
     context = IngestGraphContextSchema(
         milvus_product_repo=VectorProduct(client=milvus_client.client),
         milvus_chunk_repo=VectorChunk(client=milvus_client.client),
         milvus_entity_repo=VectorEntity(client=milvus_client.client),
+        neo4j_repo=Neo4jRepositories(neo4j_client.driver),
     )
     await context.milvus_product_repo.drop_collection()
     await context.milvus_product_repo.create_collection()

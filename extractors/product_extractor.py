@@ -178,7 +178,7 @@ class VectorChunk:
             field_name="file_name", datatype=DataType.VARCHAR, max_length=255
         )
         schemas.add_field(
-            field_name="chunk_id", datatype=DataType.VARCHAR, max_length=1000
+            field_name="chunk_id", datatype=DataType.VARCHAR, max_length=65535
         )
         schemas.add_field(
             field_name="file_url", datatype=DataType.VARCHAR, max_length=1000
@@ -191,7 +191,6 @@ class VectorChunk:
         schemas.add_field(
             field_name="content", datatype=DataType.VARCHAR, max_length=65535
         )
-        # chunk_id
         schemas.add_field(
             field_name="header_chunk_index",
             datatype=DataType.INT64,
@@ -290,7 +289,7 @@ class VectorChunk:
             ],
         )
         list_items: list[VectorChunkSearchSchema] = []
-        for products in results:
+        for products in results:  # [[]]
             for product in products:
                 list_items.append(
                     VectorChunkSearchSchema(
@@ -306,6 +305,39 @@ class VectorChunk:
                     )
                 )
         return list_items
+
+    # 因为milvus的SDK设计的就是 批量优先
+    async def search_chunk(self, chunk_ids: list[str]):
+        """根据id查找对应的chunk"""
+        expr = f"chunk_id in {json.dumps(chunk_ids,ensure_ascii=False)}"
+        result = await self.client.query(
+            self.collection_name,
+            filter=expr,
+            output_fields=[
+                "title",
+                "file_name",
+                "file_url",
+                "product_name",
+                "content",
+                "id",
+                "chunk_id",
+            ],
+        )
+        items: list[VectorChunkSearchSchema] = []
+        for row in result:  # [{}]
+            items.append(
+                VectorChunkSearchSchema(
+                    id=row["id"],
+                    distance=0.0,
+                    title=row["title"],
+                    file_name=row["file_name"],
+                    chunk_id=row["chunk_id"],
+                    product_name=row["product_name"],
+                    content=row["content"],
+                    file_url=row["file_url"],
+                )
+            )
+        return items
 
 
 class VectorEntity:
@@ -336,7 +368,7 @@ class VectorEntity:
             field_name="sparse_vector", datatype=DataType.SPARSE_FLOAT_VECTOR
         )
         schemas.add_field(
-            field_name="chunk_id", datatype=DataType.INT64, max_length=65535
+            field_name="chunk_id", datatype=DataType.VARCHAR, max_length=65535
         )
         schemas.add_field(
             field_name="entity_name", datatype=DataType.VARCHAR, max_length=65535
@@ -368,7 +400,7 @@ class VectorEntity:
     async def delete_entities_by_product(self, product_name: str):
         """删除product_name下的所有实体"""
         await self.client.delete(
-            self.collection_name, filter=f'prodcut_name == "{product_name}"'
+            self.collection_name, filter=f'product_name == "{product_name}"'
         )
 
     async def insert_collection(self, entities: list[MilvusEntityInsertSchema]):
@@ -393,8 +425,7 @@ class VectorEntity:
 
     async def search_data(
         self,
-        product_name: str,
-        entity_names: list[str],
+        product_names: list[str],
         sparse_vectors: list[dict[int, float]],
         dense_vectors: list[list[float]],
         limit: int = 5,
@@ -402,14 +433,14 @@ class VectorEntity:
         """搜索
         args:
             product_names:产品名称
-            entity_names:实体名称
         """
+        expr = f"product_name in {json.dumps(product_names,ensure_ascii=False)}"
         dense_req = AnnSearchRequest(
             data=dense_vectors,
             anns_field="dense_vector",
             param={"metric_type": "COSINE"},
             limit=limit,
-            filter=f'product_name == "{product_name}" and {entity_names} in entity_names',
+            filter=expr,
         )
         # 稀疏向量归一化
         sparse_vectors_list = []
@@ -420,10 +451,10 @@ class VectorEntity:
             anns_field="sparse_vector",
             param={"metric_type": "IP"},
             limit=limit,
-            filter=f'product_name == "{product_name}" and {entity_names} in entity_names',
+            filter=expr,
         )
         # norm_score=True 把各路检索结果加权合并前， 先对每一路的原始分数做归一化
-        ranker = WeightedRanker(0, 4, 0.6, norm_score=True)
+        ranker = WeightedRanker(0.4, 0.6, norm_score=True)
 
         results = await self.client.hybrid_search(
             self.collection_name,

@@ -72,6 +72,7 @@ class IngestGraphContextSchema(BaseModel):
     milvus_product_repo: Any
     milvus_chunk_repo: Any
     milvus_entity_repo: Any
+    neo4j_repo: Any
     # 允许非pydantic类型
     model_config = ConfigDict(arbitrary_types_allowed=True)
 

@@ -17,6 +17,8 @@ import aiofiles
 from fastapi import APIRouter, File, UploadFile
 
 from clients.minio_client import PureHTTPMinioClient
+from clients.neo4j_client import neo4j_client
+from repositories.neo4j_repo import Neo4jRepositories
 from workflows.ingest.graph import builder
 
 router = APIRouter(prefix="/ingest")
@@ -32,10 +34,12 @@ async def _streaming_event(
     """SSE生成器"""
     try:
         graph = builder().compile()
+        assert neo4j_client.driver is not None, "neo4j_client.driver is None"
         context = IngestGraphContextSchema(
             milvus_chunk_repo=VectorChunk(client=milvus_client.client),
             milvus_product_repo=VectorProduct(client=milvus_client.client),
             milvus_entity_repo=VectorEntity(client=milvus_client.client),
+            neo4j_repo=Neo4jRepositories(neo4j_client.driver),
         )
         state = IngestGraphStateSchema(
             file_path=file_path,

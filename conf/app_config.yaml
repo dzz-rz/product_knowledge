@@ -1,0 +1,58 @@
+bailian:
+  base_url: https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1
+  api_key: ${oc.env:DASHSCOPE_API_KEY}
+
+llm:
+  base_url: https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1
+  api_key: ${oc.env:DASHSCOPE_API_KEY}
+  model: qwen3.8-max
+
+vlm:
+  base_url: https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1
+  api_key: ${oc.env:DASHSCOPE_API_KEY}
+  model: qwen-vl-ocr
+mineru:
+  base_url: 'https://mineru.net/api/v4'
+  token: ${oc.env:MINERU_TOKEN}
+
+minio:
+  endpoint: 'localhost:9000'
+  access_key: ${oc.env:MINIO_ACCESS_KEY}
+  secret_key: ${oc.env:MINIO_SECRET_KEY}
+  bucket_name: 'rag-bucket'
+  secure: False # False走http
+
+
+log:
+  name: "rag_app"  # 1. 日志记录器名称 (Logger Name)
+  level: "DEBUG"   # 2. 日志级别 (Log Level)
+  file: # 3. 子模块配置：表示关于“输出到文件”的设置
+    enabled: true  # 3.1 是否启用文件输出
+    filepath: "logs/rag.log" # 3.2 日志文件的具体保存路径
+    max_bytes: 10485760   # 10MB 大小，超过就切分
+    backup_count: 5       # 保留 5 个历史文件（rag.log.1, rag.log.2...）
+
+
+milvus:
+  host: localhost
+  port: 19530
+  user: ${oc.env:MILVUS_USER}
+  password: ${oc.env:MILVUS_PASSWORD}
+
+postgre:
+  host: localhost
+  port: 5432
+  user: ${oc.env:POSTGRE_USER}
+  password: ${oc.env:POSTGRE_PASSWORD}
+  database: rag_study
+
+
+web:
+  ensure_web_btn: False
+
+neo4j:
+  host: localhost
+  port: 7687
+  user: ${oc.env:NEO4J_USER}
+  password: ${oc.env:NEO4J_PASSWORD}
+  database: neo4j

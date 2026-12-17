@@ -18,7 +18,7 @@ async def web_search(state: QueryGraphStateSchema):
 
     if not app_config.web.ensure_web_btn:
         writer(QueryWriterSchema(node="web_search", status="success"))
-        return {"should_continue": True, "web_search_results": []}
+        return {"web_search_results": []}
     query = state.rewritten_query
     client = MultiServerMCPClient(
         {
@@ -38,7 +38,6 @@ async def web_search(state: QueryGraphStateSchema):
         search_tool = tools[0]
         try:
             result = await search_tool.ainvoke({"query": query})
-            # log.info(result)
             text = result[0]["text"]
             data_dict = json.loads(text)
             pages = data_dict.get("pages", [])
@@ -49,17 +48,15 @@ async def web_search(state: QueryGraphStateSchema):
                 url = page.get("url", "")
                 web_contents.append(
                     WebSearchChunkSchema(title=title, snippet=snippet, url=url, id=idx)
-                    # f"[{idx}] 标题: {title}\n内容: {snippet}\n来源: {url}"
                 )
-            # final_context = "\n\n".join(web_contents)
-
             writer(QueryWriterSchema(node="web_search", status="success"))
-            return {"should_continue": True, "web_search_results": web_contents}
-            # if
+            return {"web_search_results": web_contents}
         except Exception as e:
+            # 并行分支不写 should_continue/error；网络搜索是可选来源，失败不阻断流程
+            log.error(f"web_search 失败: {e}")
             writer(QueryWriterSchema(node="web_search", status="failed", error=str(e)))
-            return {"should_continue": False, "error": str(e)}
+            return {"web_search_results": []}
     else:
         error = "未找到工具"
         writer(QueryWriterSchema(node="web_search", status="failed", error=error))
-        return {"should_continue": False, "error": error}
+        return {"web_search_results": []}

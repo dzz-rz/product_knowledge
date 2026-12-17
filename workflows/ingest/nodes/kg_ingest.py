@@ -31,14 +31,11 @@ async def kg_ingest(
     """添加知识图谱节点"""
     writer = get_stream_writer()
     writer(IngestWriterSchema(node="kg_ingest", status="running"))
-    await neo4j_client.startup()
-    assert neo4j_client.driver is not None, "neo4j_client.driver is  None,"
-    neo4j_repo = Neo4jRepositories(neo4j_client.driver)
     # 1.将识别到产品的entity从neo4j和 milvus中删除 , 防止数据重复
     context = runtime.context
     assert state.product_name is not None, "state.product_name is None"
     await context.milvus_entity_repo.delete_entities_by_product(state.product_name)
-    await neo4j_repo.delete_all()
+    await context.neo4j_repo.delete_all()
 
     # 2.调用大模型，针对每一个markdownchunk提取entity和relation
     semapore = asyncio.Semaphore(5)
@@ -111,7 +108,9 @@ async def kg_ingest(
                     relationship=relationship,
                 )
             )
-        await neo4j_repo.add_nodes_relation(
+
+        #  每一个result都是一个chunk返回的结果,里面都有2个参数,一个是nodes 一个是relations ,
+        await context.neo4j_repo.add_nodes_relation(
             entities=entities,
             relations=relations,
             chunk_id=chunk_id,
@@ -128,8 +127,8 @@ async def kg_ingest(
                     chunk_id=chunk_id,
                     entity_name=entity.entity_name,
                     product_name=state.product_name,
-                    dense_vector=vector[0]["dense"],
-                    sparse_vector=vector[0]["sparse"],
+                    dense_vector=vector["dense"],
+                    sparse_vector=vector["sparse"],
                 )
             )
 

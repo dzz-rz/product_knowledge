@@ -19,8 +19,8 @@ async def vector_retrieve(
     context = runtime.context
     assert state.rewritten_query is not None, "state.rewritten_query is None"
     query = state.rewritten_query
-    assert state.products is not None, "state.products is None"
-    products_names = [product.get("product_name", "") for product in state.products]
+    assert isinstance(state.products, list), "state.products is not list"
+    products_names = [product.product_name for product in state.products]
     try:
         # 1.问题向量化
         vectors = await get_hybrid_embeddings_batch([query])
@@ -33,7 +33,10 @@ async def vector_retrieve(
         )
         # log.info(chunks)
         writer(QueryWriterSchema(node="vector_retrieve", status="success"))
-        return {"should_continue": True, "vectors_chunks": chunks}
+        return {"vectors_chunks": chunks}
     except Exception as e:
+        # 并行分支不写 should_continue/error，避免同一超步多写冲突；
+        # 失败时该字段保持 None，由 rrf_rank 统一判定并终止流程。
+        log.error(f"vector_retrieve 失败: {e}")
         writer(QueryWriterSchema(node="vector_retrieve", status="failed", error=str(e)))
-        return {"should_continue": False, "error": str(e)}
+        return {}

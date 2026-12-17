@@ -30,7 +30,10 @@ async def vector_store_insert(
 
         dense_vectors: list[list[float]] = [item["dense"] for item in resp]
         sparse_vectors: list[dict[int, float]] = [item["sparse"] for item in resp]
-        await context.milvus_chunk_repo.delete_data(state.file_path.name)
+        # 切片里存的 file_name 是 md 文件名（如 airpods.pdf.md），
+        # 用 pdf 文件名删除会匹配不到旧切片，重新入库后旧数据仍会留在库里
+        assert state.pdf_to_md_path is not None, "pdf_to_md_path 不能为空"
+        await context.milvus_chunk_repo.delete_data(state.pdf_to_md_path.name)
         # 传上去
 
         list_items: list[IngestMdChunkSchema] = []
