@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import hmac
+import mimetypes
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import List, Optional
@@ -153,7 +154,8 @@ class PureHTTPMinioClient:
         if not file_path.is_file():
             raise FileNotFoundError(f"文件不存在: {file_path}")
 
-        object_name = file_path.name if file_name == "" else file_name
+        # 未显式指定 object_name（如文档图片上传）时，退回使用文件名
+        object_name = file_name or file_path.name
         url_path = f"/{self.bucket_name}/{object_name}"
 
         client = await self._get_client()
@@ -172,10 +174,15 @@ class PureHTTPMinioClient:
 
         payload_hash = hashlib.sha256(content).hexdigest()
 
+        # 按后缀写入正确的 Content-Type，浏览器才能把图片当成图片渲染
+        content_type = (
+            mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+        )
+
         # 显式加入 Content-Length 并签名
         headers_to_sign = {
             "Content-Length": str(len(content)),
-            "Content-Type": "application/octet-stream",  # 👈 确保传递
+            "Content-Type": content_type,
         }
 
         upload_headers = self._sign(
@@ -202,3 +209,24 @@ class PureHTTPMinioClient:
         """并发批量上传"""
         tasks = [self.upload_file(path) for path in file_paths]
         return await asyncio.gather(*tasks)
+
+    async def download_file(self, object_name: str) -> tuple[bytes, str]:
+        """读取 MinIO 对象，返回 (内容, Content-Type)。
+
+        浏览器无法携带 MinIO 签名，桶保持私有，图片统一走后端代理。
+        """
+        url_path = f"/{self.bucket_name}/{quote(object_name, safe='/')}"
+        client = await self._get_client()
+        headers = self._sign("GET", url_path, {}, self._calc_sha256_empty())
+        resp = await client.get(f"{self.endpoint}{url_path}", headers=headers)
+
+        if resp.status_code == 404:
+            raise FileNotFoundError(f"对象不存在: {object_name}")
+        if resp.status_code != 200:
+            raise RuntimeError(f"读取失败: {resp.status_code} - {resp.text}")
+
+        media_type = resp.headers.get("Content-Type", "application/octet-stream")
+        # 历史对象上传时统一用了 octet-stream，按后缀兜底，保证浏览器能渲染
+        if media_type == "application/octet-stream":
+            media_type = mimetypes.guess_type(object_name)[0] or media_type
+        return resp.content, media_type

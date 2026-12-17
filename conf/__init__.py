@@ -1,7 +1,17 @@
 from pathlib import Path
 
+from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict
 from omegaconf import OmegaConf
+
+# 敏感配置（密钥、口令）统一放在 backend/.env，
+# app_config.yaml 中通过 ${oc.env:变量名} 引用。
+# 必须在 OmegaConf 解析插值之前加载，所以放在模块最顶部。
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+if ENV_PATH.exists():
+    # override=True：以 .env 为准。系统环境变量里可能残留旧的（已被封禁的）
+    # DASHSCOPE_API_KEY，override=False 会让它覆盖 .env，导致 401 API-key is blocked。
+    load_dotenv(dotenv_path=ENV_PATH, override=True)
 
 
 class AgentConfig(BaseModel):

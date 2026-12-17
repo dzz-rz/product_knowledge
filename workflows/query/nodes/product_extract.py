@@ -22,12 +22,10 @@ async def product_extract(
         resp = await ainvoke_llm_json(
             "product_extract_prompt", {"messages": state.messages, "query": state.query}
         )
-        log.info(resp)
+
         # json变为对象 loads / 对象变json用 dumps
-        # data_dict = json.loads(resp)
-        # log.info(f"实体化的{resp.get("normalized_query", "")}")
-        normalized_query = resp.get("normalized_query", state.query)
-        products = resp.get("product", "")
+        normalized_query = resp.get("normalized_query")
+        products = resp.get("product")
         # 从向量数据库中查找对应的产品
         resp = await get_hybrid_embeddings_batch([products])
         dense_vector = resp[0].get("dense")
@@ -35,7 +33,7 @@ async def product_extract(
         product_items = await context.milvus_product_repo.search_product(
             dense_vectors=[dense_vector], sparse_vectors=[sparse_vector]
         )
-
+        log.info(f"product_items${product_items}")
         writer(QueryWriterSchema(node="product_extract", status="success"))
         return {
             "should_continue": True,
@@ -43,5 +41,6 @@ async def product_extract(
             "products": product_items,
         }
     except Exception as e:
+        log.error(f"product_extract 失败: {e}")
         writer(QueryWriterSchema(node="product_extract", status="failed", error=str(e)))
         return {"should_continue": False, "error": str(e)}

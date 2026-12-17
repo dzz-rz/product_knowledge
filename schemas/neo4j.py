@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 class MilvusEntityInsertSchema(BaseModel):
     """传入milvus插入的"""
 
-    chunk_id: int = Field(..., description="chunk对应的id")
+    chunk_id: str = Field(..., description="chunk对应的id")
     entity_name: str = Field(..., description="实体名称")
     product_name: str = Field(..., description="抽离出来的文件名称")
     dense_vector: list[float]
@@ -15,7 +15,7 @@ class MilvusEntitySearchSchema(BaseModel):
     """从milvus搜索时返回的"""
 
     id: int
-    chunk_id: int = Field(..., description="chunk对应的id")
+    chunk_id: str = Field(..., description="chunk对应的id")
     entity_name: str = Field(..., description="实体名称")
     product_name: str
     distance: float
@@ -61,9 +61,13 @@ class MilvusEntityAddSchema(BaseModel):
 
     product_name: str
     entity_name: str
-    entity_type: str
+    entity_type: str | None = None
     description: str | None = None
     chunk_id: str = Field(..., description="实体所在的chunk_id")
+
+
+class Neo4jEntity(MilvusEntityAddSchema):
+    pass
 
 
 class MilvusRelationAddSchema(BaseModel):
@@ -73,3 +77,30 @@ class MilvusRelationAddSchema(BaseModel):
     source: str = Field(..., description="关系起点的节点")
     target: str = Field(..., description="关系终点的节点")
     relationship: str = Field(..., description="关系描述")
+
+
+class Neo4jOneJumpNode(BaseModel):
+    """一跳内的节点"""
+
+    head_name: str
+    head_description: str | None = None
+    rel_type: str
+    tail_name: str
+    tail_description: str | None = None
+    product_name: str
+
+
+class Neo4jWeightEntities(BaseModel):
+    """有权重的实体"""
+
+    product_name: str
+    entity_name: str
+    weight: float
+
+
+class Neo4jEntitiesLinkChunk(BaseModel):
+    """通过权重实体获取到chunk_id"""
+
+    chunk_id: str
+    score: float
+    product_name: str

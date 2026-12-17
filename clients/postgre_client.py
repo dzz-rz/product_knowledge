@@ -1,8 +1,9 @@
+from psycopg import AsyncConnection
 from psycopg_pool import AsyncConnectionPool
 from typing import Optional
 from utils.log import log
 from conf import app_config
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 
 
 class PostgresManager:
@@ -18,7 +19,7 @@ class PostgresManager:
         self.database = app_config.postgre.database
         self.min_size = min_size
         self.max_size = max_size
-        self._pool: Optional[AsyncConnectionPool] = None
+        self._pool: Optional[AsyncConnectionPool[AsyncConnection[DictRow]]] = None
 
     @property
     def conninfo(self) -> str:
@@ -37,6 +38,7 @@ class PostgresManager:
                 conninfo=self.conninfo,
                 min_size=self.min_size,
                 max_size=self.max_size,
+                connection_class=AsyncConnection[DictRow],  # 指定行类型
                 open=False,
                 kwargs={"autocommit": True, "row_factory": dict_row},
             )
@@ -59,7 +61,7 @@ class PostgresManager:
             log.info("PostgreSQL 连接池已关闭")
 
     @property
-    def pool(self) -> AsyncConnectionPool:
+    def pool(self) -> AsyncConnectionPool[AsyncConnection[DictRow]]:
         """获取连接池对象（供外部直接使用）"""
         if self._pool is None:
             raise RuntimeError("PostgreSQL 连接池尚未初始化，请先调用 startup()")

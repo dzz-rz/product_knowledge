@@ -21,7 +21,7 @@ async def hyde_retrieve(
 
     query = state.rewritten_query
     assert state.products is not None, "state.products is None"
-    products = [product["product_name"] for product in state.products]
+    products = [product.product_name for product in state.products]
     context = runtime.context
     try:
         results = await ainvoke_llm_json("hyde_retrieve_prompt", {"query": query})
@@ -36,7 +36,9 @@ async def hyde_retrieve(
             sparse_vectors=[sparse_vector],
         )
         writer(QueryWriterSchema(node="hyde_retrieve", status="success"))
-        return {"should_continue": True, "hyde_chunks": hyde_chunks}
+        return {"hyde_chunks": hyde_chunks}
     except Exception as e:
+        # 并行分支不写 should_continue/error，失败时字段保持 None
+        log.error(f"hyde_retrieve 失败: {e}")
         writer(QueryWriterSchema(node="hyde_retrieve", status="failed", error=str(e)))
-        return {"should_continue": False, "error": str(e)}
+        return {}
